@@ -41,7 +41,7 @@ nssm install VPNService "powershell.exe" "-ExecutionPolicy Bypass -File C:\path\
 
 VPNService — это имя службы (можете назвать иначе).
 
-Путь C:\path\to\vpn_autoconnect.ps1 замените на путь к вашему PowerShell-скрипту.
+Путь C:\path\to\***.ps1 замените на путь к вашему PowerShell-скрипту.
 
 После регистрации службы, запустите её командой:
 
