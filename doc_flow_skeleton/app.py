@@ -7,14 +7,30 @@
 
 from datetime import datetime
 
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy
+from flask_login import (
+    LoginManager,
+    UserMixin,
+    login_user,
+    login_required,
+    logout_user,
+    current_user,
+)
 import os
 
 app = Flask(__name__)
+app.config["SECRET_KEY"] = "change-me"
 db_path = os.path.join(os.path.dirname(__file__), "documents.db")
 app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
 db = SQLAlchemy(app)
+
+login_manager = LoginManager(app)
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
 
 
 class Document(db.Model):
@@ -27,7 +43,22 @@ class Document(db.Model):
     updated_at = db.Column(db.String)
 
 
+class User(UserMixin, db.Model):
+    """Модель пользователя."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password = db.Column(db.String(128), nullable=False)
+
+
 db.create_all()
+
+
+@app.route('/')
+def index():
+    """Главная страница со списком документов."""
+    docs = Document.query.all()
+    return render_template("index.html", docs=docs, user=current_user if current_user.is_authenticated else None)
 
 @app.route('/documents', methods=['GET'])
 def list_documents():
@@ -78,6 +109,22 @@ def add_document():
     return jsonify({"status": "created", "id": doc_id}), 201
 
 
+@app.route('/users', methods=['POST'])
+def add_user():
+    """Создать нового пользователя."""
+    data = request.json or {}
+    username = data.get("username")
+    password = data.get("password")
+    if not username or not password:
+        return jsonify({"error": "username and password required"}), 400
+    if User.query.filter_by(username=username).first():
+        return jsonify({"error": "exists"}), 400
+    user = User(username=username, password=password)
+    db.session.add(user)
+    db.session.commit()
+    return jsonify({"status": "created", "id": user.id}), 201
+
+
 @app.route('/documents/<doc_id>', methods=['PUT'])
 def update_document(doc_id):
     """Обновить содержимое существующего документа."""
@@ -93,6 +140,29 @@ def update_document(doc_id):
     return jsonify({"status": "updated", "id": doc_id})
 
 
+@app.route('/login', methods=['POST'])
+def login():
+    """Войти в систему."""
+    data = request.json if request.is_json else request.form
+    username = data.get("username")
+    password = data.get("password")
+    user = User.query.filter_by(username=username, password=password).first()
+    if user is None:
+        return jsonify({"error": "invalid credentials"}), 401
+    login_user(user)
+    if request.is_json:
+        return jsonify({"status": "logged_in"})
+    return redirect(url_for("index"))
+
+
+@app.route('/logout')
+@login_required
+def logout():
+    """Выйти из системы."""
+    logout_user()
+    return redirect(url_for("index"))
+
+
 @app.route('/documents/<doc_id>', methods=['DELETE'])
 def delete_document(doc_id):
     """Удалить документ."""
@@ -102,6 +172,18 @@ def delete_document(doc_id):
     db.session.delete(doc)
     db.session.commit()
     return jsonify({"status": "deleted", "id": doc_id})
+
+
+@app.route('/users/<int:user_id>', methods=['DELETE'])
+@login_required
+def delete_user(user_id):
+    """Удалить пользователя."""
+    user = User.query.get(user_id)
+    if user is None:
+        return jsonify({"error": "not found"}), 404
+    db.session.delete(user)
+    db.session.commit()
+    return jsonify({"status": "deleted", "id": user_id})
 
 
 @app.route('/documents/<doc_id>/status', methods=['POST'])

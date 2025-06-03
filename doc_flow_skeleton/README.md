@@ -13,11 +13,16 @@
    python app.py
    ```
 3. Доступные эндпойнты
-   - `GET /documents` — список документов
-   - `GET /documents/<id>` — получить документ по идентификатору
-   - `POST /documents` — создать документ (`id` и `content` требуются)
-   - `PUT /documents/<id>` — обновить содержимое документа
+   - `GET /` — HTML страница со списком документов и формой входа
+   - `POST /login` — вход пользователя (JSON или форма)
+   - `GET /logout` — выход
+   - `POST /users` — добавить пользователя
+   - `DELETE /users/<id>` — удалить пользователя
+   - `GET /documents` — список документов (JSON)
+   - `GET /documents/<id>` — получить документ
+   - `POST /documents` — создать документ (`id` и `content`)
+   - `PUT /documents/<id>` — обновить содержимое
    - `DELETE /documents/<id>` — удалить документ
    - `POST /documents/<id>/status` — изменить статус (`draft`, `approved`, `archived`)
 
-Файл базы данных `documents.db` создаётся автоматически рядом с приложением.
+Файл базы данных `documents.db` создаётся автоматически рядом с приложением. В каталоге `templates` находится HTML-шаблон для красивого отображения списка документов.
