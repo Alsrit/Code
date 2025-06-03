@@ -1,6 +1,10 @@
-# Document Workflow Skeleton
+# Document Workflow Example
 
-This is a minimal Flask-based skeleton for a document workflow system.
+This directory contains a small Flask-based document workflow application.
+Documents are stored in a JSON file on disk so that they persist between restarts.
+
+The API supports creation, reading, updating, deletion and status changes for
+documents. Statuses can be `draft`, `approved` or `archived`.
 
 ## Usage
 
@@ -13,8 +17,11 @@ This is a minimal Flask-based skeleton for a document workflow system.
    python app.py
    ```
 3. API Endpoints:
-   - `GET /documents` — list document IDs
-   - `GET /documents/<id>` — get document content
-   - `POST /documents` — create or replace a document (expects JSON with `id` and `content`)
+   - `GET /documents` — list documents with metadata
+   - `GET /documents/<id>` — get document by id
+   - `POST /documents` — create a new document (`id` and `content` required)
+   - `PUT /documents/<id>` — update document content
+   - `DELETE /documents/<id>` — remove a document
+   - `POST /documents/<id>/status` — set document status (`draft`, `approved`, `archived`)
 
-This is only a starting point for further development.
+Data is saved to `documents.json` next to the application.
