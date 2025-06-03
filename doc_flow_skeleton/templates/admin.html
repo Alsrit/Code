@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Пользователи</h1>
+<form class="mb-3" method="post">
+  <div class="row g-2">
+    <div class="col"><input class="form-control" name="username" placeholder="Имя пользователя"></div>
+    <div class="col"><input class="form-control" name="password" placeholder="Пароль"></div>
+    <div class="col"><select class="form-select" name="role">
+      <option value="viewer">viewer</option>
+      <option value="editor">editor</option>
+      <option value="admin">admin</option>
+    </select></div>
+    <div class="col-auto"><button class="btn btn-primary" type="submit">Добавить</button></div>
+  </div>
+</form>
+<table class="table table-bordered bg-white">
+  <thead><tr><th>ID</th><th>Имя</th><th>Роль</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.id }}</td>
+    <td>{{ u.username }}</td>
+    <td>{{ u.role }}</td>
+    <td>
+      <form action="{{ url_for('docflow.delete_user_page', user_id=u.id) }}" method="post" class="d-inline">
+        <button class="btn btn-sm btn-danger" type="submit">Удалить</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
