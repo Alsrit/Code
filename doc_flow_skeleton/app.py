@@ -1,119 +1,122 @@
-"""Simple document workflow application.
+"""Простое приложение документооборота.
 
-This small Flask app implements a minimal document management system. It keeps
-documents in a JSON file so they persist across restarts and allows basic CRUD
-operations as well as status management. The goal is to provide a slightly more
-"substantial" example compared to the initial skeleton.
+Теперь документы хранятся в базе SQLite вместо JSON-файла. Приложение
+реализует базовые операции: создание, чтение, обновление, удаление и смену
+статуса документа.
 """
 
 from datetime import datetime
-import json
-import os
 
 from flask import Flask, request, jsonify
-
+from flask_sqlalchemy import SQLAlchemy
+import os
 
 app = Flask(__name__)
-
-DATA_FILE = os.path.join(os.path.dirname(__file__), "documents.json")
-
-
-def load_documents():
-    if os.path.exists(DATA_FILE):
-        with open(DATA_FILE, "r", encoding="utf-8") as fh:
-            return json.load(fh)
-    return {}
+db_path = os.path.join(os.path.dirname(__file__), "documents.db")
+app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
+db = SQLAlchemy(app)
 
 
-def save_documents():
-    with open(DATA_FILE, "w", encoding="utf-8") as fh:
-        json.dump(documents, fh, ensure_ascii=False, indent=2)
+class Document(db.Model):
+    """Модель документа."""
+
+    id = db.Column(db.String, primary_key=True)
+    content = db.Column(db.Text, default="")
+    status = db.Column(db.String, default="draft")
+    created_at = db.Column(db.String)
+    updated_at = db.Column(db.String)
 
 
-documents = load_documents()
+db.create_all()
 
 @app.route('/documents', methods=['GET'])
 def list_documents():
-    """Return list of document metadata."""
+    """Возвращает список метаданных документов."""
     meta = [
         {
-            "id": doc_id,
-            "status": doc.get("status", "draft"),
-            "created_at": doc.get("created_at"),
-            "updated_at": doc.get("updated_at"),
+            "id": doc.id,
+            "status": doc.status,
+            "created_at": doc.created_at,
+            "updated_at": doc.updated_at,
         }
-        for doc_id, doc in documents.items()
+        for doc in Document.query.all()
     ]
     return jsonify(meta)
 
 @app.route('/documents/<doc_id>', methods=['GET'])
 def get_document(doc_id):
-    """Retrieve a document by ID."""
-    doc = documents.get(doc_id)
+    """Получить документ по его идентификатору."""
+    doc = Document.query.get(doc_id)
     if doc is None:
         return jsonify({"error": "not found"}), 404
-    result = {"id": doc_id}
-    result.update(doc)
-    return jsonify(result)
+    return jsonify({
+        "id": doc.id,
+        "content": doc.content,
+        "status": doc.status,
+        "created_at": doc.created_at,
+        "updated_at": doc.updated_at,
+    })
 
 @app.route('/documents', methods=['POST'])
 def add_document():
-    """Create a new document."""
+    """Создать новый документ."""
     data = request.json or {}
     doc_id = data.get("id")
     content = data.get("content", "")
     if not doc_id:
         return jsonify({"error": "id required"}), 400
     now = datetime.utcnow().isoformat()
-    documents[doc_id] = {
-        "content": content,
-        "status": "draft",
-        "created_at": now,
-        "updated_at": now,
-    }
-    save_documents()
+    doc = Document(
+        id=doc_id,
+        content=content,
+        status="draft",
+        created_at=now,
+        updated_at=now,
+    )
+    db.session.add(doc)
+    db.session.commit()
     return jsonify({"status": "created", "id": doc_id}), 201
 
 
 @app.route('/documents/<doc_id>', methods=['PUT'])
 def update_document(doc_id):
-    """Update an existing document's content."""
-    doc = documents.get(doc_id)
+    """Обновить содержимое существующего документа."""
+    doc = Document.query.get(doc_id)
     if doc is None:
         return jsonify({"error": "not found"}), 404
     data = request.json or {}
     content = data.get("content")
     if content is not None:
-        doc["content"] = content
-    doc["updated_at"] = datetime.utcnow().isoformat()
-    documents[doc_id] = doc
-    save_documents()
+        doc.content = content
+    doc.updated_at = datetime.utcnow().isoformat()
+    db.session.commit()
     return jsonify({"status": "updated", "id": doc_id})
 
 
 @app.route('/documents/<doc_id>', methods=['DELETE'])
 def delete_document(doc_id):
-    """Delete a document."""
-    if doc_id not in documents:
+    """Удалить документ."""
+    doc = Document.query.get(doc_id)
+    if doc is None:
         return jsonify({"error": "not found"}), 404
-    del documents[doc_id]
-    save_documents()
+    db.session.delete(doc)
+    db.session.commit()
     return jsonify({"status": "deleted", "id": doc_id})
 
 
 @app.route('/documents/<doc_id>/status', methods=['POST'])
 def update_status(doc_id):
-    """Change a document's status."""
-    doc = documents.get(doc_id)
+    """Сменить статус документа."""
+    doc = Document.query.get(doc_id)
     if doc is None:
         return jsonify({"error": "not found"}), 404
     data = request.json or {}
     status = data.get("status")
     if status not in {"draft", "approved", "archived"}:
         return jsonify({"error": "invalid status"}), 400
-    doc["status"] = status
-    doc["updated_at"] = datetime.utcnow().isoformat()
-    save_documents()
+    doc.status = status
+    doc.updated_at = datetime.utcnow().isoformat()
+    db.session.commit()
     return jsonify({"status": "updated", "id": doc_id})
 
 if __name__ == '__main__':
