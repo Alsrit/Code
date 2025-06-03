@@ -14,7 +14,8 @@ mail = Mail()
 def create_app():
     """Фабрика приложения."""
     load_dotenv()
-    app = Flask(__name__)
+    template_dir = os.path.join(os.path.dirname(__file__), "..", "templates")
+    app = Flask(__name__, template_folder=template_dir)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-me")
     db_path = os.getenv(
         "DB_PATH",
