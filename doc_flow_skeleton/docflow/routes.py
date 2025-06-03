@@ -1,0 +1,279 @@
+from flask import Blueprint, request, jsonify, render_template, redirect, url_for, current_app
+from flask_login import login_user, login_required, logout_user, current_user
+from flask_mail import Message
+from . import mail
+from .models import (
+    db,
+    Document,
+    User,
+    DocumentVersion,
+    DocumentEvent,
+    record_version,
+    record_event,
+)
+from datetime import datetime
+
+bp = Blueprint('docflow', __name__)
+
+
+def notify(subject: str, body: str):
+    """Отправить уведомление администратору, если настроена почта."""
+    admin = current_app.config.get("ADMIN_EMAIL")
+    if admin:
+        msg = Message(subject=subject, recipients=[admin], body=body)
+        mail.send(msg)
+
+
+@bp.route('/')
+def index():
+    docs = Document.query.all()
+    user = current_user if current_user.is_authenticated else None
+    return render_template('index.html', docs=docs, user=user)
+
+
+@bp.route('/documents/new', methods=['GET', 'POST'])
+@login_required
+def new_document_page():
+    if request.method == 'POST':
+        doc_id = request.form.get('id')
+        content = request.form.get('content', '')
+        if not doc_id:
+            return 'ID required', 400
+        now = datetime.utcnow().isoformat()
+        doc = Document(id=doc_id, content=content, status='draft', created_at=now, updated_at=now)
+        db.session.add(doc)
+        record_version(doc)
+        record_event(doc_id, current_user.id, 'create')
+        db.session.commit()
+        notify('Создан документ', f'Создан документ {doc_id}')
+        return redirect(url_for('docflow.index'))
+    return render_template('create.html')
+
+
+@bp.route('/documents/<doc_id>/edit', methods=['GET', 'POST'])
+@login_required
+def edit_document_page(doc_id):
+    doc = Document.query.get(doc_id)
+    if doc is None:
+        return 'Not found', 404
+    if request.method == 'POST':
+        doc.content = request.form.get('content', doc.content)
+        status = request.form.get('status', doc.status)
+        if status in {'draft', 'approved', 'archived'}:
+            doc.status = status
+        doc.updated_at = datetime.utcnow().isoformat()
+        record_version(doc)
+        record_event(doc.id, current_user.id, 'update')
+        db.session.commit()
+        notify('Обновлён документ', f'Документ {doc.id} изменён')
+        return redirect(url_for('docflow.index'))
+    return render_template('edit.html', doc=doc)
+
+
+@bp.route('/documents/<doc_id>/delete', methods=['POST'])
+@login_required
+def delete_document_page(doc_id):
+    doc = Document.query.get(doc_id)
+    if doc is not None:
+        record_version(doc)
+        record_event(doc_id, current_user.id, 'delete')
+        db.session.delete(doc)
+        db.session.commit()
+        notify('Удалён документ', f'Документ {doc_id} удалён')
+    return redirect(url_for('docflow.index'))
+
+
+@bp.route('/documents', methods=['GET'])
+def list_documents():
+    meta = [
+        {
+            'id': doc.id,
+            'status': doc.status,
+            'created_at': doc.created_at,
+            'updated_at': doc.updated_at,
+        }
+        for doc in Document.query.all()
+    ]
+    return jsonify(meta)
+
+
+@bp.route('/documents/<doc_id>', methods=['GET'])
+def get_document(doc_id):
+    doc = Document.query.get(doc_id)
+    if doc is None:
+        return jsonify({'error': 'not found'}), 404
+    return jsonify({
+        'id': doc.id,
+        'content': doc.content,
+        'status': doc.status,
+        'created_at': doc.created_at,
+        'updated_at': doc.updated_at,
+    })
+
+
+@bp.route('/documents', methods=['POST'])
+@login_required
+def add_document():
+    data = request.json or {}
+    doc_id = data.get('id')
+    content = data.get('content', '')
+    if not doc_id:
+        return jsonify({'error': 'id required'}), 400
+    now = datetime.utcnow().isoformat()
+    doc = Document(id=doc_id, content=content, status='draft', created_at=now, updated_at=now)
+    db.session.add(doc)
+    record_version(doc)
+    record_event(doc_id, current_user.id, 'create')
+    db.session.commit()
+    notify('Создан документ', f'Создан документ {doc_id}')
+    return jsonify({'status': 'created', 'id': doc_id}), 201
+
+
+@bp.route('/documents/<doc_id>', methods=['PUT'])
+@login_required
+def update_document(doc_id):
+    doc = Document.query.get(doc_id)
+    if doc is None:
+        return jsonify({'error': 'not found'}), 404
+    data = request.json or {}
+    content = data.get('content')
+    if content is not None:
+        doc.content = content
+    doc.updated_at = datetime.utcnow().isoformat()
+    record_version(doc)
+    record_event(doc_id, current_user.id, 'update')
+    db.session.commit()
+    notify('Обновлён документ', f'Документ {doc_id} изменён')
+    return jsonify({'status': 'updated', 'id': doc_id})
+
+
+@bp.route('/documents/<doc_id>', methods=['DELETE'])
+@login_required
+def delete_document(doc_id):
+    doc = Document.query.get(doc_id)
+    if doc is None:
+        return jsonify({'error': 'not found'}), 404
+    record_version(doc)
+    record_event(doc_id, current_user.id, 'delete')
+    db.session.delete(doc)
+    db.session.commit()
+    notify('Удалён документ', f'Документ {doc_id} удалён')
+    return jsonify({'status': 'deleted', 'id': doc_id})
+
+
+@bp.route('/documents/<doc_id>/status', methods=['POST'])
+@login_required
+def update_status(doc_id):
+    doc = Document.query.get(doc_id)
+    if doc is None:
+        return jsonify({'error': 'not found'}), 404
+    data = request.json or {}
+    status = data.get('status')
+    if status not in {'draft', 'approved', 'archived'}:
+        return jsonify({'error': 'invalid status'}), 400
+    doc.status = status
+    doc.updated_at = datetime.utcnow().isoformat()
+    record_version(doc)
+    record_event(doc_id, current_user.id, 'status:' + status)
+    db.session.commit()
+    notify('Изменён статус', f'Документ {doc_id} теперь {status}')
+    return jsonify({'status': 'updated', 'id': doc_id})
+
+
+@bp.route('/documents/<doc_id>/versions', methods=['GET'])
+@login_required
+def list_versions(doc_id):
+    versions = DocumentVersion.query.filter_by(document_id=doc_id).order_by(DocumentVersion.id).all()
+    data = [
+        {
+            'content': v.content,
+            'status': v.status,
+            'timestamp': v.timestamp,
+        }
+        for v in versions
+    ]
+    return jsonify(data)
+
+
+@bp.route('/users', methods=['POST'])
+@login_required
+def add_user():
+    if current_user.role != 'admin':
+        return jsonify({'error': 'forbidden'}), 403
+    data = request.json or {}
+    username = data.get('username')
+    password = data.get('password')
+    role = data.get('role', 'viewer')
+    if not username or not password:
+        return jsonify({'error': 'username and password required'}), 400
+    if User.query.filter_by(username=username).first():
+        return jsonify({'error': 'exists'}), 400
+    user = User(username=username, password=password, role=role)
+    db.session.add(user)
+    db.session.commit()
+    return jsonify({'status': 'created', 'id': user.id}), 201
+
+
+@bp.route('/users/<int:user_id>', methods=['DELETE'])
+@login_required
+def delete_user(user_id):
+    if current_user.role != 'admin':
+        return jsonify({'error': 'forbidden'}), 403
+    user = User.query.get(user_id)
+    if user is None:
+        return jsonify({'error': 'not found'}), 404
+    db.session.delete(user)
+    db.session.commit()
+    return jsonify({'status': 'deleted', 'id': user_id})
+
+
+@bp.route('/login', methods=['POST'])
+def login():
+    data = request.json if request.is_json else request.form
+    username = data.get('username')
+    password = data.get('password')
+    user = User.query.filter_by(username=username, password=password).first()
+    if user is None:
+        return jsonify({'error': 'invalid credentials'}), 401
+    login_user(user)
+    if request.is_json:
+        return jsonify({'status': 'logged_in'})
+    return redirect(url_for('docflow.index'))
+
+
+@bp.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('docflow.index'))
+
+
+@bp.route('/admin', methods=['GET', 'POST'])
+@login_required
+def admin_page():
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        role = request.form.get('role', 'viewer')
+        if username and password and not User.query.filter_by(username=username).first():
+            user = User(username=username, password=password, role=role)
+            db.session.add(user)
+            db.session.commit()
+            notify('Добавлен пользователь', f'Пользователь {username} создан')
+    users = User.query.all()
+    return render_template('admin.html', users=users)
+
+
+@bp.route('/admin/delete/<int:user_id>', methods=['POST'])
+@login_required
+def delete_user_page(user_id):
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    user = User.query.get(user_id)
+    if user:
+        db.session.delete(user)
+        db.session.commit()
+        notify('Удалён пользователь', f'Пользователь {user.username} удалён')
+    return redirect(url_for('docflow.admin_page'))

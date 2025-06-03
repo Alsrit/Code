@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Редактировать {{ doc.id }}</h1>
+<form method="post">
+  <div class="mb-3">
+    <label class="form-label">Содержимое
+      <textarea class="form-control" name="content" rows="10">{{ doc.content }}</textarea>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Статус
+      <select class="form-select" name="status">
+        <option value="draft" {% if doc.status == 'draft' %}selected{% endif %}>draft</option>
+        <option value="approved" {% if doc.status == 'approved' %}selected{% endif %}>approved</option>
+        <option value="archived" {% if doc.status == 'archived' %}selected{% endif %}>archived</option>
+      </select>
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+  <a class="btn btn-link" href="{{ url_for('docflow.index') }}">Назад</a>
+</form>
+{% endblock %}

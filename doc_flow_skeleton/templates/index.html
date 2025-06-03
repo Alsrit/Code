@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-3">
+  {% if user %}
+  <a class="btn btn-primary" href="{{ url_for('docflow.new_document_page') }}">Создать документ</a>
+  {% else %}
+  <form class="row g-2" action="{{ url_for('docflow.login') }}" method="post">
+    <div class="col-auto">
+      <input class="form-control" name="username" placeholder="Имя пользователя">
+    </div>
+    <div class="col-auto">
+      <input class="form-control" type="password" name="password" placeholder="Пароль">
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-success" type="submit">Войти</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+<table class="table table-bordered bg-white">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Статус</th>
+      <th>Дата создания</th>
+      {% if user %}<th>Действия</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for doc in docs %}
+    <tr>
+      <td>{{ doc.id }}</td>
+      <td>{{ doc.status }}</td>
+      <td>{{ doc.created_at }}</td>
+      {% if user %}
+      <td>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('docflow.edit_document_page', doc_id=doc.id) }}">Редактировать</a>
+        <form action="{{ url_for('docflow.delete_document_page', doc_id=doc.id) }}" method="post" class="d-inline">
+          <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
