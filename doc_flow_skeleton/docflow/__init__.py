@@ -40,5 +40,12 @@ def create_app():
 
     with app.app_context():
         db.create_all()
+        # Создаём администратора по умолчанию, если его нет
+        admin_user = os.getenv("ADMIN_USERNAME", "admin")
+        admin_pass = os.getenv("ADMIN_PASSWORD", "admin")
+        if not models.User.query.filter_by(username=admin_user).first():
+            user = models.User(username=admin_user, password=admin_pass, role="admin")
+            db.session.add(user)
+            db.session.commit()
         app.register_blueprint(routes.bp)
     return app
