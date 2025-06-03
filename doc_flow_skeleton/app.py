@@ -20,7 +20,7 @@ from flask_login import (
 import os
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "change-me"
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-me")
 db_path = os.path.join(os.path.dirname(__file__), "documents.db")
 app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
 db = SQLAlchemy(app)
@@ -51,6 +51,27 @@ class User(UserMixin, db.Model):
     password = db.Column(db.String(128), nullable=False)
 
 
+class DocumentVersion(db.Model):
+    """История изменений документа."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    document_id = db.Column(db.String, db.ForeignKey("document.id"), nullable=False)
+    content = db.Column(db.Text)
+    status = db.Column(db.String)
+    timestamp = db.Column(db.String)
+
+
+def record_version(doc):
+    """Сохранить текущую версию документа."""
+    ver = DocumentVersion(
+        document_id=doc.id,
+        content=doc.content,
+        status=doc.status,
+        timestamp=datetime.utcnow().isoformat(),
+    )
+    db.session.add(ver)
+
+
 db.create_all()
 
 
@@ -73,6 +94,7 @@ def new_document_page():
         now = datetime.utcnow().isoformat()
         doc = Document(id=doc_id, content=content, status='draft', created_at=now, updated_at=now)
         db.session.add(doc)
+        record_version(doc)
         db.session.commit()
         return redirect(url_for('index'))
     return render_template('create.html')
@@ -91,6 +113,7 @@ def edit_document_page(doc_id):
         if status in {"draft", "approved", "archived"}:
             doc.status = status
         doc.updated_at = datetime.utcnow().isoformat()
+        record_version(doc)
         db.session.commit()
         return redirect(url_for('index'))
     return render_template('edit.html', doc=doc)
@@ -102,6 +125,7 @@ def delete_document_page(doc_id):
     """Удалить документ через веб-форму."""
     doc = Document.query.get(doc_id)
     if doc is not None:
+        record_version(doc)
         db.session.delete(doc)
         db.session.commit()
     return redirect(url_for('index'))
@@ -152,6 +176,7 @@ def add_document():
         updated_at=now,
     )
     db.session.add(doc)
+    record_version(doc)
     db.session.commit()
     return jsonify({"status": "created", "id": doc_id}), 201
 
@@ -184,6 +209,7 @@ def update_document(doc_id):
     if content is not None:
         doc.content = content
     doc.updated_at = datetime.utcnow().isoformat()
+    record_version(doc)
     db.session.commit()
     return jsonify({"status": "updated", "id": doc_id})
 
@@ -218,6 +244,7 @@ def delete_document(doc_id):
     doc = Document.query.get(doc_id)
     if doc is None:
         return jsonify({"error": "not found"}), 404
+    record_version(doc)
     db.session.delete(doc)
     db.session.commit()
     return jsonify({"status": "deleted", "id": doc_id})
@@ -248,8 +275,29 @@ def update_status(doc_id):
         return jsonify({"error": "invalid status"}), 400
     doc.status = status
     doc.updated_at = datetime.utcnow().isoformat()
+    record_version(doc)
     db.session.commit()
     return jsonify({"status": "updated", "id": doc_id})
+
+
+@app.route('/documents/<doc_id>/versions', methods=['GET'])
+@login_required
+def list_versions(doc_id):
+    """Получить историю изменений документа."""
+    versions = (
+        DocumentVersion.query.filter_by(document_id=doc_id)
+        .order_by(DocumentVersion.id)
+        .all()
+    )
+    data = [
+        {
+            "content": v.content,
+            "status": v.status,
+            "timestamp": v.timestamp,
+        }
+        for v in versions
+    ]
+    return jsonify(data)
 
 if __name__ == '__main__':
     app.run(debug=True)
