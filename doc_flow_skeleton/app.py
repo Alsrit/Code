@@ -60,6 +60,52 @@ def index():
     docs = Document.query.all()
     return render_template("index.html", docs=docs, user=current_user if current_user.is_authenticated else None)
 
+
+@app.route('/documents/new', methods=['GET', 'POST'])
+@login_required
+def new_document_page():
+    """Форма создания документа."""
+    if request.method == 'POST':
+        doc_id = request.form.get('id')
+        content = request.form.get('content', '')
+        if not doc_id:
+            return "ID required", 400
+        now = datetime.utcnow().isoformat()
+        doc = Document(id=doc_id, content=content, status='draft', created_at=now, updated_at=now)
+        db.session.add(doc)
+        db.session.commit()
+        return redirect(url_for('index'))
+    return render_template('create.html')
+
+
+@app.route('/documents/<doc_id>/edit', methods=['GET', 'POST'])
+@login_required
+def edit_document_page(doc_id):
+    """Редактирование документа."""
+    doc = Document.query.get(doc_id)
+    if doc is None:
+        return "Not found", 404
+    if request.method == 'POST':
+        doc.content = request.form.get('content', doc.content)
+        status = request.form.get('status', doc.status)
+        if status in {"draft", "approved", "archived"}:
+            doc.status = status
+        doc.updated_at = datetime.utcnow().isoformat()
+        db.session.commit()
+        return redirect(url_for('index'))
+    return render_template('edit.html', doc=doc)
+
+
+@app.route('/documents/<doc_id>/delete', methods=['POST'])
+@login_required
+def delete_document_page(doc_id):
+    """Удалить документ через веб-форму."""
+    doc = Document.query.get(doc_id)
+    if doc is not None:
+        db.session.delete(doc)
+        db.session.commit()
+    return redirect(url_for('index'))
+
 @app.route('/documents', methods=['GET'])
 def list_documents():
     """Возвращает список метаданных документов."""
@@ -89,6 +135,7 @@ def get_document(doc_id):
     })
 
 @app.route('/documents', methods=['POST'])
+@login_required
 def add_document():
     """Создать новый документ."""
     data = request.json or {}
@@ -126,6 +173,7 @@ def add_user():
 
 
 @app.route('/documents/<doc_id>', methods=['PUT'])
+@login_required
 def update_document(doc_id):
     """Обновить содержимое существующего документа."""
     doc = Document.query.get(doc_id)
@@ -164,6 +212,7 @@ def logout():
 
 
 @app.route('/documents/<doc_id>', methods=['DELETE'])
+@login_required
 def delete_document(doc_id):
     """Удалить документ."""
     doc = Document.query.get(doc_id)
@@ -187,6 +236,7 @@ def delete_user(user_id):
 
 
 @app.route('/documents/<doc_id>/status', methods=['POST'])
+@login_required
 def update_status(doc_id):
     """Сменить статус документа."""
     doc = Document.query.get(doc_id)
