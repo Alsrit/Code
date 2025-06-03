@@ -14,6 +14,9 @@ class Document(db.Model):
     id = db.Column(db.String, primary_key=True)
     content = db.Column(db.Text, default="")
     status = db.Column(db.String, default="draft")
+    category = db.Column(db.String, default="Общий")
+    organization_id = db.Column(db.Integer, db.ForeignKey("organization.id"))
+    organization = db.relationship("Organization")
     created_at = db.Column(db.String)
     updated_at = db.Column(db.String)
 
@@ -34,6 +37,8 @@ class DocumentVersion(db.Model):
     document_id = db.Column(db.String, db.ForeignKey("document.id"), nullable=False)
     content = db.Column(db.Text)
     status = db.Column(db.String)
+    category = db.Column(db.String)
+    organization_id = db.Column(db.Integer)
     timestamp = db.Column(db.String)
 
 
@@ -52,6 +57,8 @@ def record_version(doc: Document):
         document_id=doc.id,
         content=doc.content,
         status=doc.status,
+        category=doc.category,
+        organization_id=doc.organization_id,
         timestamp=datetime.utcnow().isoformat(),
     )
     db.session.add(ver)
@@ -65,3 +72,13 @@ def record_event(doc_id: str, user_id: int | None, action: str):
         timestamp=datetime.utcnow().isoformat(),
     )
     db.session.add(ev)
+
+
+class Organization(db.Model):
+    """Организация-владелец документов."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), unique=True, nullable=False)
+
+    def __repr__(self) -> str:  # pragma: no cover - представление для отладки
+        return f"<Org {self.name}>"

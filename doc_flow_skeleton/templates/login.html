@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Вход</h1>
+<form method="post">
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+  <div class="mb-3">
+    <label class="form-label">Имя пользователя
+      <input class="form-control" name="username">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Пароль
+      <input class="form-control" type="password" name="password">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Сколько будет {{ a }} + {{ b }}?
+      <input class="form-control" name="captcha">
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Войти</button>
+</form>
+{% endblock %}

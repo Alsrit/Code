@@ -4,23 +4,15 @@
   {% if user %}
   <a class="btn btn-primary" href="{{ url_for('docflow.new_document_page') }}">Создать документ</a>
   {% else %}
-  <form class="row g-2" action="{{ url_for('docflow.login') }}" method="post">
-    <div class="col-auto">
-      <input class="form-control" name="username" placeholder="Имя пользователя">
-    </div>
-    <div class="col-auto">
-      <input class="form-control" type="password" name="password" placeholder="Пароль">
-    </div>
-    <div class="col-auto">
-      <button class="btn btn-success" type="submit">Войти</button>
-    </div>
-  </form>
+  <a class="btn btn-success" href="{{ url_for('docflow.login') }}">Войти</a>
   {% endif %}
 </div>
 <table class="table table-bordered bg-white">
   <thead>
     <tr>
       <th>ID</th>
+      <th>Категория</th>
+      <th>Организация</th>
       <th>Статус</th>
       <th>Дата создания</th>
       {% if user %}<th>Действия</th>{% endif %}
@@ -30,6 +22,8 @@
   {% for doc in docs %}
     <tr>
       <td>{{ doc.id }}</td>
+      <td>{{ doc.category }}</td>
+      <td>{{ doc.organization.name if doc.organization_id and doc.organization }}</td>
       <td>{{ doc.status }}</td>
       <td>{{ doc.created_at }}</td>
       {% if user %}

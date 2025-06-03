@@ -1,10 +1,20 @@
-from flask import Blueprint, request, jsonify, render_template, redirect, url_for, current_app
+from flask import (
+    Blueprint,
+    request,
+    jsonify,
+    render_template,
+    redirect,
+    url_for,
+    current_app,
+    session,
+)
 from flask_login import login_user, login_required, logout_user, current_user
 from flask_mail import Message
 from . import mail
 from .models import (
     db,
     Document,
+    Organization,
     User,
     DocumentVersion,
     DocumentEvent,
@@ -12,8 +22,12 @@ from .models import (
     record_event,
 )
 from datetime import datetime
+import random
 
 bp = Blueprint('docflow', __name__)
+
+# Категории документов, используемые в меню
+CATEGORIES = ["Договор", "Согласование", "Общий"]
 
 
 def notify(subject: str, body: str):
@@ -26,9 +40,15 @@ def notify(subject: str, body: str):
 
 @bp.route('/')
 def index():
-    docs = Document.query.all()
+    category = request.args.get('category')
+    query = Document.query
+    if category:
+        query = query.filter_by(category=category)
+    docs = query.all()
     user = current_user if current_user.is_authenticated else None
-    return render_template('index.html', docs=docs, user=user)
+    return render_template(
+        'index.html', docs=docs, user=user, category=category, categories=CATEGORIES
+    )
 
 
 @bp.route('/documents/new', methods=['GET', 'POST'])
@@ -37,17 +57,28 @@ def new_document_page():
     if request.method == 'POST':
         doc_id = request.form.get('id')
         content = request.form.get('content', '')
+        category = request.form.get('category', 'Общий')
+        organization_id = request.form.get('organization')
         if not doc_id:
             return 'ID required', 400
         now = datetime.utcnow().isoformat()
-        doc = Document(id=doc_id, content=content, status='draft', created_at=now, updated_at=now)
+        doc = Document(
+            id=doc_id,
+            content=content,
+            status='draft',
+            category=category,
+            organization_id=organization_id,
+            created_at=now,
+            updated_at=now,
+        )
         db.session.add(doc)
         record_version(doc)
         record_event(doc_id, current_user.id, 'create')
         db.session.commit()
         notify('Создан документ', f'Создан документ {doc_id}')
         return redirect(url_for('docflow.index'))
-    return render_template('create.html')
+    orgs = Organization.query.all()
+    return render_template('create.html', orgs=orgs, categories=CATEGORIES)
 
 
 @bp.route('/documents/<doc_id>/edit', methods=['GET', 'POST'])
@@ -58,6 +89,8 @@ def edit_document_page(doc_id):
         return 'Not found', 404
     if request.method == 'POST':
         doc.content = request.form.get('content', doc.content)
+        doc.category = request.form.get('category', doc.category)
+        doc.organization_id = request.form.get('organization', doc.organization_id)
         status = request.form.get('status', doc.status)
         if status in {'draft', 'approved', 'archived'}:
             doc.status = status
@@ -67,7 +100,8 @@ def edit_document_page(doc_id):
         db.session.commit()
         notify('Обновлён документ', f'Документ {doc.id} изменён')
         return redirect(url_for('docflow.index'))
-    return render_template('edit.html', doc=doc)
+    orgs = Organization.query.all()
+    return render_template('edit.html', doc=doc, orgs=orgs, categories=CATEGORIES)
 
 
 @bp.route('/documents/<doc_id>/delete', methods=['POST'])
@@ -227,14 +261,33 @@ def delete_user(user_id):
     return jsonify({'status': 'deleted', 'id': user_id})
 
 
-@bp.route('/login', methods=['POST'])
+@bp.route('/login', methods=['GET', 'POST'])
 def login():
+    if request.method == 'GET':
+        a = random.randint(1, 9)
+        b = random.randint(1, 9)
+        session['captcha'] = str(a + b)
+        return render_template('login.html', a=a, b=b)
+
     data = request.json if request.is_json else request.form
+    if not request.is_json:
+        if data.get('captcha') != session.get('captcha'):
+            a = random.randint(1, 9)
+            b = random.randint(1, 9)
+            session['captcha'] = str(a + b)
+            return render_template('login.html', a=a, b=b, error='Неверная капча')
+        session.pop('captcha', None)
+
     username = data.get('username')
     password = data.get('password')
     user = User.query.filter_by(username=username, password=password).first()
     if user is None:
-        return jsonify({'error': 'invalid credentials'}), 401
+        if request.is_json:
+            return jsonify({'error': 'invalid credentials'}), 401
+        a = random.randint(1, 9)
+        b = random.randint(1, 9)
+        session['captcha'] = str(a + b)
+        return render_template('login.html', a=a, b=b, error='Неверные данные')
     login_user(user)
     if request.is_json:
         return jsonify({'status': 'logged_in'})
@@ -263,7 +316,7 @@ def admin_page():
             db.session.commit()
             notify('Добавлен пользователь', f'Пользователь {username} создан')
     users = User.query.all()
-    return render_template('admin.html', users=users)
+    return render_template('admin.html', users=users, categories=CATEGORIES)
 
 
 @bp.route('/admin/delete/<int:user_id>', methods=['POST'])
@@ -277,3 +330,31 @@ def delete_user_page(user_id):
         db.session.commit()
         notify('Удалён пользователь', f'Пользователь {user.username} удалён')
     return redirect(url_for('docflow.admin_page'))
+
+
+@bp.route('/organizations', methods=['GET', 'POST'])
+@login_required
+def organizations_page():
+    """Просмотр и добавление организаций."""
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    if request.method == 'POST':
+        name = request.form.get('name')
+        if name and not Organization.query.filter_by(name=name).first():
+            org = Organization(name=name)
+            db.session.add(org)
+            db.session.commit()
+    orgs = Organization.query.all()
+    return render_template('organizations.html', orgs=orgs, categories=CATEGORIES)
+
+
+@bp.route('/organizations/delete/<int:org_id>', methods=['POST'])
+@login_required
+def delete_organization(org_id):
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    org = Organization.query.get(org_id)
+    if org:
+        db.session.delete(org)
+        db.session.commit()
+    return redirect(url_for('docflow.organizations_page'))

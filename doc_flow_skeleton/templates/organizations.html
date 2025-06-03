@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Организации</h1>
+<form method="post" class="mb-3">
+  <div class="input-group">
+    <input class="form-control" name="name" placeholder="Название">
+    <button class="btn btn-primary" type="submit">Добавить</button>
+  </div>
+</form>
+<table class="table table-bordered bg-white">
+  <thead><tr><th>ID</th><th>Название</th><th></th></tr></thead>
+  <tbody>
+  {% for org in orgs %}
+  <tr>
+    <td>{{ org.id }}</td>
+    <td>{{ org.name }}</td>
+    <td>
+      <form action="{{ url_for('docflow.delete_organization', org_id=org.id) }}" method="post" class="d-inline">
+        <button class="btn btn-sm btn-danger" type="submit">Удалить</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
