@@ -17,6 +17,7 @@
       {% endfor %}
       {% if user and user.role == 'admin' %}
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.organizations_page') }}">Организации</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.routes_page') }}">Маршруты</a></li>
       {% endif %}
     </ul>
     <ul class="navbar-nav ms-auto">

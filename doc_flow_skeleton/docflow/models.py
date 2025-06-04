@@ -17,6 +17,8 @@ class Document(db.Model):
     category = db.Column(db.String, default="Общий")
     organization_id = db.Column(db.Integer, db.ForeignKey("organization.id"))
     organization = db.relationship("Organization")
+    route_id = db.Column(db.Integer, db.ForeignKey("approval_route.id"))
+    route = db.relationship("ApprovalRoute")
     created_at = db.Column(db.String)
     updated_at = db.Column(db.String)
     file_name = db.Column(db.String)
@@ -41,6 +43,7 @@ class DocumentVersion(db.Model):
     category = db.Column(db.String)
     organization_id = db.Column(db.Integer)
     file_name = db.Column(db.String)
+    route_id = db.Column(db.Integer)
     timestamp = db.Column(db.String)
 
 
@@ -62,6 +65,7 @@ def record_version(doc: Document):
         category=doc.category,
         organization_id=doc.organization_id,
         file_name=doc.file_name,
+        route_id=doc.route_id,
         timestamp=datetime.utcnow().isoformat(),
     )
     db.session.add(ver)
@@ -85,3 +89,14 @@ class Organization(db.Model):
 
     def __repr__(self) -> str:  # pragma: no cover - представление для отладки
         return f"<Org {self.name}>"
+
+
+class ApprovalRoute(db.Model):
+    """Маршрут согласования."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), unique=True, nullable=False)
+    steps = db.Column(db.Text, default="")
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<Route {self.name}>"

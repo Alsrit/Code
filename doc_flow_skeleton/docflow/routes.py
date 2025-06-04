@@ -22,6 +22,7 @@ from .models import (
     User,
     DocumentVersion,
     DocumentEvent,
+    ApprovalRoute,
     record_version,
     record_event,
 )
@@ -39,6 +40,7 @@ def download_file(filename):
 
 # Категории документов, используемые в меню
 CATEGORIES = ["Договор", "Согласование", "Общий"]
+STATUSES = ["draft", "review", "approved", "rejected", "archived"]
 
 
 def notify(subject: str, body: str):
@@ -110,6 +112,8 @@ def new_document_page():
         content = request.form.get('content', '')
         category = request.form.get('category', 'Общий')
         organization_id = request.form.get('organization')
+        route_id = request.form.get('route')
+        status = request.form.get('status', 'draft')
         file = request.files.get('file')
         if not doc_id:
             return 'ID required', 400
@@ -117,9 +121,10 @@ def new_document_page():
         doc = Document(
             id=doc_id,
             content=content,
-            status='draft',
+            status=status if status in STATUSES else 'draft',
             category=category,
             organization_id=organization_id,
+            route_id=route_id,
             created_at=now,
             updated_at=now,
         )
@@ -135,7 +140,8 @@ def new_document_page():
         notify('Создан документ', f'Создан документ {doc_id}')
         return redirect(url_for('docflow.index'))
     orgs = Organization.query.all()
-    return render_template('create.html', orgs=orgs, categories=CATEGORIES)
+    routes = ApprovalRoute.query.all()
+    return render_template('create.html', orgs=orgs, routes=routes, categories=CATEGORIES, statuses=STATUSES)
 
 
 @bp.route('/documents/<doc_id>/edit', methods=['GET', 'POST'])
@@ -148,6 +154,7 @@ def edit_document_page(doc_id):
         doc.content = request.form.get('content', doc.content)
         doc.category = request.form.get('category', doc.category)
         doc.organization_id = request.form.get('organization', doc.organization_id)
+        doc.route_id = request.form.get('route', doc.route_id)
         file = request.files.get('file')
         if file and file.filename:
             filename = secure_filename(file.filename)
@@ -155,7 +162,7 @@ def edit_document_page(doc_id):
             file.save(path)
             doc.file_name = filename
         status = request.form.get('status', doc.status)
-        if status in {'draft', 'approved', 'archived'}:
+        if status in STATUSES:
             doc.status = status
         doc.updated_at = datetime.utcnow().isoformat()
         record_version(doc)
@@ -164,7 +171,8 @@ def edit_document_page(doc_id):
         notify('Обновлён документ', f'Документ {doc.id} изменён')
         return redirect(url_for('docflow.index'))
     orgs = Organization.query.all()
-    return render_template('edit.html', doc=doc, orgs=orgs, categories=CATEGORIES)
+    routes = ApprovalRoute.query.all()
+    return render_template('edit.html', doc=doc, orgs=orgs, routes=routes, categories=CATEGORIES, statuses=STATUSES)
 
 
 @bp.route('/documents/<doc_id>/delete', methods=['POST'])
@@ -268,7 +276,7 @@ def update_status(doc_id):
         return jsonify({'error': 'not found'}), 404
     data = request.json or {}
     status = data.get('status')
-    if status not in {'draft', 'approved', 'archived'}:
+    if status not in STATUSES:
         return jsonify({'error': 'invalid status'}), 400
     doc.status = status
     doc.updated_at = datetime.utcnow().isoformat()
@@ -423,3 +431,32 @@ def delete_organization(org_id):
         db.session.delete(org)
         db.session.commit()
     return redirect(url_for('docflow.organizations_page'))
+
+
+@bp.route('/routes', methods=['GET', 'POST'])
+@login_required
+def routes_page():
+    """Просмотр и добавление маршрутов согласования."""
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    if request.method == 'POST':
+        name = request.form.get('name')
+        steps = request.form.get('steps', '')
+        if name and not ApprovalRoute.query.filter_by(name=name).first():
+            route = ApprovalRoute(name=name, steps=steps)
+            db.session.add(route)
+            db.session.commit()
+    routes = ApprovalRoute.query.all()
+    return render_template('routes.html', routes=routes, categories=CATEGORIES)
+
+
+@bp.route('/routes/delete/<int:route_id>', methods=['POST'])
+@login_required
+def delete_route(route_id):
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    route = ApprovalRoute.query.get(route_id)
+    if route:
+        db.session.delete(route)
+        db.session.commit()
+    return redirect(url_for('docflow.routes_page'))

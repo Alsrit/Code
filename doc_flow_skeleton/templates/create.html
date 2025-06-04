@@ -36,6 +36,25 @@
       </select>
     </label>
   </div>
+  <div class="mb-3">
+    <label class="form-label">Маршрут
+      <select class="form-select" name="route">
+        <option value="" selected>—</option>
+        {% for r in routes %}
+        <option value="{{ r.id }}">{{ r.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Статус
+      <select class="form-select" name="status">
+        {% for s in statuses %}
+        <option value="{{ s }}" {% if s == 'draft' %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
   <button class="btn btn-primary" type="submit">Создать</button>
   <a class="btn btn-link" href="{{ url_for('docflow.index') }}">Назад</a>
 </form>
