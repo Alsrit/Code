@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Договор {{ doc.id }}</h1>
+<table class="table table-bordered bg-white">
+<tr><th>Компания</th><td>{{ contract.company.name if contract.company_id and contract.company else '' }}</td></tr>
+<tr><th>Контрагент</th><td>{{ contract.counterparty }}</td></tr>
+<tr><th>Номер</th><td>{{ contract.number }}</td></tr>
+<tr><th>Населённый пункт</th><td>{{ contract.city }}</td></tr>
+<tr><th>Адрес</th><td>{{ contract.address }}</td></tr>
+<tr><th>Сумма в месяц</th><td>{{ contract.monthly_amount }}</td></tr>
+<tr><th>Комментарий</th><td>{{ contract.comment }}</td></tr>
+<tr><th>Дата подписания</th><td>{{ contract.signed_date }}</td></tr>
+<tr><th>Действует по</th><td>{{ contract.end_date }}</td></tr>
+<tr><th>Файл</th><td>{% if doc.file_name %}<a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">файл</a>{% endif %}</td></tr>
+</table>
+<a class="btn btn-outline-primary" href="{{ url_for('docflow.contract_edit_page', contract_id=contract.id) }}">Редактировать</a>
+<a class="btn btn-link" href="{{ url_for('docflow.contracts_page') }}">Назад</a>
+{% endblock %}

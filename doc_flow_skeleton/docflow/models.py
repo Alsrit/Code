@@ -112,3 +112,34 @@ class ApprovalRoute(db.Model):
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<Route {self.name}>"
+
+class Contract(db.Model):
+    """Данные договора."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    document_id = db.Column(db.String, db.ForeignKey("document.id"))
+    company_id = db.Column(db.Integer, db.ForeignKey("organization.id"))
+    counterparty = db.Column(db.String)
+    number = db.Column(db.String)
+    object_info = db.Column(db.String)
+    city = db.Column(db.String)
+    address = db.Column(db.String)
+    monthly_amount = db.Column(db.String)
+    to_os = db.Column(db.Boolean, default=False)
+    to_ps = db.Column(db.Boolean, default=False)
+    to_svn = db.Column(db.Boolean, default=False)
+    to_scud = db.Column(db.Boolean, default=False)
+    monitor_os = db.Column(db.Boolean, default=False)
+    monitor_ps = db.Column(db.Boolean, default=False)
+    kts = db.Column(db.Boolean, default=False)
+    gbr = db.Column(db.Boolean, default=False)
+    guard = db.Column(db.Boolean, default=False)
+    rent = db.Column(db.Boolean, default=False)
+    installation = db.Column(db.Boolean, default=False)
+    other_services = db.Column(db.Boolean, default=False)
+    comment = db.Column(db.Text)
+    signed_date = db.Column(db.String)
+    end_date = db.Column(db.String)
+    file_name = db.Column(db.String)
+    document = db.relationship("Document")
+    company = db.relationship("Organization")

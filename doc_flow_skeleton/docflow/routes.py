@@ -25,6 +25,7 @@ from .models import (
     DocumentEvent,
     Comment,
     ApprovalRoute,
+    Contract,
     record_version,
     record_event,
 )
@@ -42,14 +43,21 @@ def allowed_file(filename: str) -> bool:
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
-def save_uploaded(file, doc_id: str) -> str:
-    """Сохранить загруженный файл и вернуть имя на диске."""
+def save_uploaded(file, doc_id: str, org_id: int | None) -> str:
+    """Сохранить загруженный файл в подпапке организации."""
     ext = os.path.splitext(file.filename)[1]
     unique = f"{doc_id}_{int(time.time())}{ext}"
     filename = secure_filename(unique)
-    path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
+    folder = current_app.config["UPLOAD_FOLDER"]
+    if org_id:
+        folder = os.path.join(folder, str(org_id))
+        os.makedirs(folder, exist_ok=True)
+        stored = os.path.join(str(org_id), filename)
+    else:
+        stored = filename
+    path = os.path.join(current_app.config["UPLOAD_FOLDER"], stored)
     file.save(path)
-    return filename
+    return stored
 
 
 def remove_file(filename: str) -> None:
@@ -189,7 +197,7 @@ def new_document_page():
         if file and file.filename:
             if not allowed_file(file.filename):
                 return 'Недопустимый тип файла', 400
-            filename = save_uploaded(file, doc_id)
+            filename = save_uploaded(file, doc_id, organization_id)
             doc.file_name = filename
         db.session.add(doc)
         record_version(doc)
@@ -219,7 +227,7 @@ def edit_document_page(doc_id):
                 return 'Недопустимый тип файла', 400
             if doc.file_name:
                 remove_file(doc.file_name)
-            filename = save_uploaded(file, doc_id)
+            filename = save_uploaded(file, doc_id, doc.organization_id)
             doc.file_name = filename
         status = request.form.get('status', doc.status)
         if status in STATUSES:
@@ -563,3 +571,183 @@ def events_page():
         categories=CATEGORIES,
         user=current_user,
     )
+
+
+@bp.route('/contracts')
+@login_required
+def contracts_page():
+    """Список всех договоров."""
+    contracts = (
+        db.session.query(Contract, Document, Organization)
+        .join(Document, Contract.document_id == Document.id)
+        .outerjoin(Organization, Organization.id == Contract.company_id)
+        .all()
+    )
+    return render_template(
+        'contracts.html',
+        contracts=contracts,
+        categories=CATEGORIES,
+        user=current_user,
+    )
+
+
+@bp.route('/contracts/new', methods=['GET', 'POST'])
+@login_required
+def contract_create_page():
+    """Создание нового договора."""
+    if request.method == 'POST':
+        doc_id = request.form.get('id')
+        company_id = request.form.get('company')
+        counterparty = request.form.get('counterparty')
+        number = request.form.get('number')
+        object_info = request.form.get('object_info')
+        city = request.form.get('city')
+        address = request.form.get('address')
+        monthly_amount = request.form.get('monthly_amount')
+        comment = request.form.get('comment')
+        signed_date = request.form.get('signed_date')
+        end_date = request.form.get('end_date')
+        file = request.files.get('file')
+        now = datetime.utcnow().isoformat()
+        doc = Document(
+            id=doc_id,
+            content=comment or '',
+            status='draft',
+            category='Договор',
+            organization_id=company_id,
+            created_at=now,
+            updated_at=now,
+        )
+        if file and file.filename:
+            if not allowed_file(file.filename):
+                return 'Недопустимый тип файла', 400
+            filename = save_uploaded(file, doc_id, company_id)
+            doc.file_name = filename
+        db.session.add(doc)
+        record_version(doc)
+        record_event(doc_id, current_user.id, 'create')
+        contract = Contract(
+            document_id=doc_id,
+            company_id=company_id,
+            counterparty=counterparty,
+            number=number,
+            object_info=object_info,
+            city=city,
+            address=address,
+            monthly_amount=monthly_amount,
+            to_os=bool(request.form.get('to_os')),
+            to_ps=bool(request.form.get('to_ps')),
+            to_svn=bool(request.form.get('to_svn')),
+            to_scud=bool(request.form.get('to_scud')),
+            monitor_os=bool(request.form.get('monitor_os')),
+            monitor_ps=bool(request.form.get('monitor_ps')),
+            kts=bool(request.form.get('kts')),
+            gbr=bool(request.form.get('gbr')),
+            guard=bool(request.form.get('guard')),
+            rent=bool(request.form.get('rent')),
+            installation=bool(request.form.get('installation')),
+            other_services=bool(request.form.get('other_services')),
+            comment=comment,
+            signed_date=signed_date,
+            end_date=end_date,
+            file_name=doc.file_name,
+        )
+        db.session.add(contract)
+        db.session.commit()
+        notify('Создан договор', f'Договор {doc_id} создан')
+        return redirect(url_for('docflow.contracts_page'))
+    orgs = Organization.query.all()
+    return render_template('contract_create.html', orgs=orgs, categories=CATEGORIES)
+
+
+@bp.route('/contracts/<int:contract_id>')
+@login_required
+def contract_detail_page(contract_id):
+    """Просмотр одного договора."""
+    contract = Contract.query.get(contract_id)
+    if contract is None:
+        return 'Not found', 404
+    doc = Document.query.get(contract.document_id)
+    return render_template(
+        'contract_detail.html',
+        contract=contract,
+        doc=doc,
+        categories=CATEGORIES,
+        user=current_user,
+    )
+
+
+@bp.route('/contracts/<int:contract_id>/edit', methods=['GET', 'POST'])
+@login_required
+def contract_edit_page(contract_id):
+    contract = Contract.query.get(contract_id)
+    if contract is None:
+        return 'Not found', 404
+    doc = Document.query.get(contract.document_id)
+    if request.method == 'POST':
+        company_id = request.form.get('company')
+        contract.company_id = company_id
+        contract.counterparty = request.form.get('counterparty')
+        contract.number = request.form.get('number')
+        contract.object_info = request.form.get('object_info')
+        contract.city = request.form.get('city')
+        contract.address = request.form.get('address')
+        contract.monthly_amount = request.form.get('monthly_amount')
+        contract.comment = request.form.get('comment')
+        contract.signed_date = request.form.get('signed_date')
+        contract.end_date = request.form.get('end_date')
+        contract.to_os = bool(request.form.get('to_os'))
+        contract.to_ps = bool(request.form.get('to_ps'))
+        contract.to_svn = bool(request.form.get('to_svn'))
+        contract.to_scud = bool(request.form.get('to_scud'))
+        contract.monitor_os = bool(request.form.get('monitor_os'))
+        contract.monitor_ps = bool(request.form.get('monitor_ps'))
+        contract.kts = bool(request.form.get('kts'))
+        contract.gbr = bool(request.form.get('gbr'))
+        contract.guard = bool(request.form.get('guard'))
+        contract.rent = bool(request.form.get('rent'))
+        contract.installation = bool(request.form.get('installation'))
+        contract.other_services = bool(request.form.get('other_services'))
+        file = request.files.get('file')
+        if file and file.filename:
+            if not allowed_file(file.filename):
+                return 'Недопустимый тип файла', 400
+            if doc.file_name:
+                remove_file(doc.file_name)
+            filename = save_uploaded(file, doc.id, company_id)
+            doc.file_name = filename
+            contract.file_name = filename
+        doc.organization_id = company_id
+        doc.updated_at = datetime.utcnow().isoformat()
+        contract.document_id = doc.id
+        record_version(doc)
+        record_event(doc.id, current_user.id, 'update contract')
+        db.session.commit()
+        notify('Обновлён договор', f'Договор {doc.id} изменён')
+        return redirect(url_for('docflow.contracts_page'))
+    orgs = Organization.query.all()
+    return render_template(
+        'contract_edit.html',
+        contract=contract,
+        doc=doc,
+        orgs=orgs,
+        categories=CATEGORIES,
+        user=current_user,
+    )
+
+
+@bp.route('/contracts/<int:contract_id>/delete', methods=['POST'])
+@login_required
+def contract_delete_page(contract_id):
+    contract = Contract.query.get(contract_id)
+    if contract:
+        doc = Document.query.get(contract.document_id)
+        record_event(contract.document_id, current_user.id, 'delete contract')
+        if doc:
+            if doc.file_name:
+                remove_file(doc.file_name)
+            db.session.delete(doc)
+        db.session.delete(contract)
+        db.session.commit()
+        notify('Удалён договор', f'Договор {contract_id} удалён')
+    return redirect(url_for('docflow.contracts_page'))

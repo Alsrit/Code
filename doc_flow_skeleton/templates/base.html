@@ -15,6 +15,7 @@
   <div class="collapse navbar-collapse">
     <ul class="navbar-nav me-auto">
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.index') }}">Все</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.contracts_page') }}">Договоры</a></li>
       {% for cat in categories %}
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.index') }}?category={{ cat }}">{{ cat }}</a></li>
       {% endfor %}

@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Редактирование договора {{ doc.id }}</h1>
+<form method="post" enctype="multipart/form-data">
+  <div class="mb-3">
+    <label class="form-label">Компания
+      <select class="form-select" name="company">
+        {% for o in orgs %}
+        <option value="{{ o.id }}" {% if contract.company_id == o.id %}selected{% endif %}>{{ o.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Контрагент
+      <input class="form-control" name="counterparty" value="{{ contract.counterparty }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Номер договора
+      <input class="form-control" name="number" value="{{ contract.number }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Информация об объекте
+      <input class="form-control" name="object_info" value="{{ contract.object_info }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Населённый пункт
+      <input class="form-control" name="city" value="{{ contract.city }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Адрес
+      <input class="form-control" name="address" value="{{ contract.address }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Сумма в месяц
+      <input class="form-control" name="monthly_amount" value="{{ contract.monthly_amount }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Комментарий
+      <textarea class="form-control" name="comment">{{ contract.comment }}</textarea>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Дата подписания
+      <input class="form-control" name="signed_date" value="{{ contract.signed_date }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Действует по
+      <input class="form-control" name="end_date" value="{{ contract.end_date }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Новый файл
+      <input class="form-control" type="file" name="file">
+    </label>
+    {% if doc.file_name %}<p class="form-text">Текущий: {{ doc.file_name }}</p>{% endif %}
+  </div>
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+  <a class="btn btn-link" href="{{ url_for('docflow.contracts_page') }}">Назад</a>
+</form>
+{% endblock %}
