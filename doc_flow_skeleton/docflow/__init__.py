@@ -40,6 +40,7 @@ def create_app():
 
     db.init_app(app)
     login_manager.init_app(app)
+    login_manager.login_view = "docflow.login"
     mail.init_app(app)
 
     from . import models, routes
@@ -50,7 +51,8 @@ def create_app():
         admin_user = os.getenv("ADMIN_USERNAME", "admin")
         admin_pass = os.getenv("ADMIN_PASSWORD", "admin")
         if not models.User.query.filter_by(username=admin_user).first():
-            user = models.User(username=admin_user, password=admin_pass, role="admin")
+            user = models.User(username=admin_user, role="admin")
+            user.set_password(admin_pass)
             db.session.add(user)
             db.session.commit()
         app.register_blueprint(routes.bp)

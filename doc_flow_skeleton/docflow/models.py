@@ -26,12 +26,24 @@ class Document(db.Model):
 
 
 class User(UserMixin, db.Model):
-    """Модель пользователя с ролью."""
+    """Модель пользователя с ролью и хешированным паролем."""
 
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
-    password = db.Column(db.String(128), nullable=False)
+    password_hash = db.Column(db.String(128), nullable=False)
     role = db.Column(db.String, default="viewer")
+
+    def set_password(self, password: str) -> None:
+        """Установить пароль, сохранив его хеш."""
+        from werkzeug.security import generate_password_hash
+
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        """Проверить пароль."""
+        from werkzeug.security import check_password_hash
+
+        return check_password_hash(self.password_hash, password)
 
 
 class DocumentVersion(db.Model):

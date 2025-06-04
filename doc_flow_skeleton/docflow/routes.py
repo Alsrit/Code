@@ -427,7 +427,8 @@ def add_user():
         return jsonify({'error': 'username and password required'}), 400
     if User.query.filter_by(username=username).first():
         return jsonify({'error': 'exists'}), 400
-    user = User(username=username, password=password, role=role)
+    user = User(username=username, role=role)
+    user.set_password(password)
     db.session.add(user)
     db.session.commit()
     return jsonify({'status': 'created', 'id': user.id}), 201
@@ -465,7 +466,9 @@ def login():
 
     username = data.get('username')
     password = data.get('password')
-    user = User.query.filter_by(username=username, password=password).first()
+    user = User.query.filter_by(username=username).first()
+    if user and not user.check_password(password):
+        user = None
     if user is None:
         if request.is_json:
             return jsonify({'error': 'invalid credentials'}), 401
@@ -473,7 +476,7 @@ def login():
         b = random.randint(1, 9)
         session['captcha'] = str(a + b)
         return render_template('login.html', a=a, b=b, error='Неверные данные')
-    login_user(user)
+    login_user(user, remember=bool(data.get('remember')))
     if request.is_json:
         return jsonify({'status': 'logged_in'})
     return redirect(url_for('docflow.index'))
@@ -496,7 +499,8 @@ def admin_page():
         password = request.form.get('password')
         role = request.form.get('role', 'viewer')
         if username and password and not User.query.filter_by(username=username).first():
-            user = User(username=username, password=password, role=role)
+            user = User(username=username, role=role)
+            user.set_password(password)
             db.session.add(user)
             db.session.commit()
             notify('Добавлен пользователь', f'Пользователь {username} создан')
