@@ -9,6 +9,8 @@ from flask import (
     current_app,
     session,
     send_from_directory,
+    flash,
+    abort,
 )
 from flask_login import login_user, login_required, logout_user, current_user
 from flask_mail import Message
@@ -139,7 +141,7 @@ def view_document_page(doc_id: str):
     """Подробный просмотр документа, версий и событий."""
     doc = Document.query.get(doc_id)
     if doc is None:
-        return 'Not found', 404
+        abort(404)
     versions = (
         DocumentVersion.query
         .filter_by(document_id=doc_id)
@@ -177,7 +179,7 @@ def add_comment(doc_id):
     """Добавить комментарий к документу."""
     doc = Document.query.get(doc_id)
     if doc is None:
-        return 'Not found', 404
+        abort(404)
     content = request.form.get('content')
     if not content:
         return 'Текст обязателен', 400
@@ -200,7 +202,7 @@ def next_step(doc_id):
     """Перейти к следующему шагу маршрута."""
     doc = Document.query.get(doc_id)
     if doc is None or not doc.route:
-        return 'Not found', 404
+        abort(404)
     steps = [s.strip() for s in doc.route.steps.split(',') if s.strip()]
     if doc.step < len(steps):
         doc.step += 1
@@ -252,7 +254,8 @@ def new_document_page():
         )
         if file and file.filename:
             if not allowed_file(file.filename):
-                return 'Недопустимый тип файла', 400
+                flash('Недопустимый тип файла', 'danger')
+                return redirect(request.referrer or url_for('docflow.index'))
             filename = save_uploaded(file, doc_id, organization_id)
             doc.file_name = filename
         db.session.add(doc)
@@ -276,7 +279,7 @@ def new_document_page():
 def edit_document_page(doc_id):
     doc = Document.query.get(doc_id)
     if doc is None:
-        return 'Not found', 404
+        abort(404)
     if request.method == 'POST':
         doc.content = request.form.get('content', doc.content)
         doc.category = request.form.get('category', doc.category)
@@ -286,7 +289,8 @@ def edit_document_page(doc_id):
         file = request.files.get('file')
         if file and file.filename:
             if not allowed_file(file.filename):
-                return 'Недопустимый тип файла', 400
+                flash('Недопустимый тип файла', 'danger')
+                return redirect(request.referrer or url_for('docflow.index'))
             if doc.file_name:
                 remove_file(doc.file_name)
             filename = save_uploaded(file, doc_id, doc.organization_id)
@@ -542,7 +546,7 @@ def logout():
 @login_required
 def admin_page():
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
@@ -561,7 +565,7 @@ def admin_page():
 @login_required
 def delete_user_page(user_id):
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     user = User.query.get(user_id)
     if user:
         db.session.delete(user)
@@ -575,7 +579,7 @@ def delete_user_page(user_id):
 def organizations_page():
     """Просмотр и добавление организаций."""
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     if request.method == 'POST':
         name = request.form.get('name')
         if name and not Organization.query.filter_by(name=name).first():
@@ -590,7 +594,7 @@ def organizations_page():
 @login_required
 def delete_organization(org_id):
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     org = Organization.query.get(org_id)
     if org:
         db.session.delete(org)
@@ -603,7 +607,7 @@ def delete_organization(org_id):
 def routes_page():
     """Просмотр и добавление маршрутов согласования."""
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     if request.method == 'POST':
         name = request.form.get('name')
         steps = request.form.get('steps', '')
@@ -619,7 +623,7 @@ def routes_page():
 @login_required
 def delete_route(route_id):
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     route = ApprovalRoute.query.get(route_id)
     if route:
         db.session.delete(route)
@@ -632,7 +636,7 @@ def delete_route(route_id):
 def tags_page():
     """Просмотр и добавление тегов."""
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     if request.method == 'POST':
         name = request.form.get('name')
         if name and not Tag.query.filter_by(name=name).first():
@@ -647,7 +651,7 @@ def tags_page():
 @login_required
 def delete_tag(tag_id):
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     tag = Tag.query.get(tag_id)
     if tag:
         db.session.delete(tag)
@@ -660,7 +664,7 @@ def delete_tag(tag_id):
 def templates_page():
     """Просмотр и добавление шаблонов документов."""
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     if request.method == 'POST':
         name = request.form.get('name')
         content = request.form.get('content', '')
@@ -676,7 +680,7 @@ def templates_page():
 @login_required
 def delete_template(template_id):
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     tmpl = Template.query.get(template_id)
     if tmpl:
         db.session.delete(tmpl)
@@ -708,7 +712,7 @@ def dashboard_page():
 def events_page():
     """Журнал действий над документами."""
     if current_user.role != 'admin':
-        return 'Forbidden', 403
+        abort(403)
     events = (
         db.session.query(DocumentEvent, User.username)
         .outerjoin(User, User.id == DocumentEvent.user_id)
@@ -770,7 +774,8 @@ def contract_create_page():
         )
         if file and file.filename:
             if not allowed_file(file.filename):
-                return 'Недопустимый тип файла', 400
+                flash('Недопустимый тип файла', 'danger')
+                return redirect(request.referrer or url_for('docflow.contracts_page'))
             filename = save_uploaded(file, doc_id, company_id)
             doc.file_name = filename
         db.session.add(doc)
@@ -816,7 +821,7 @@ def contract_detail_page(contract_id):
     """Просмотр одного договора."""
     contract = Contract.query.get(contract_id)
     if contract is None:
-        return 'Not found', 404
+        abort(404)
     doc = Document.query.get(contract.document_id)
     return render_template(
         'contract_detail.html',
@@ -832,7 +837,7 @@ def contract_detail_page(contract_id):
 def contract_edit_page(contract_id):
     contract = Contract.query.get(contract_id)
     if contract is None:
-        return 'Not found', 404
+        abort(404)
     doc = Document.query.get(contract.document_id)
     if request.method == 'POST':
         company_id = request.form.get('company')
@@ -861,7 +866,8 @@ def contract_edit_page(contract_id):
         file = request.files.get('file')
         if file and file.filename:
             if not allowed_file(file.filename):
-                return 'Недопустимый тип файла', 400
+                flash('Недопустимый тип файла', 'danger')
+                return redirect(request.referrer or url_for('docflow.contracts_page'))
             if doc.file_name:
                 remove_file(doc.file_name)
             filename = save_uploaded(file, doc.id, company_id)
@@ -901,3 +907,22 @@ def contract_delete_page(contract_id):
         db.session.commit()
         notify('Удалён договор', f'Договор {contract_id} удалён')
     return redirect(url_for('docflow.contracts_page'))
+
+
+# Глобальные обработчики ошибок
+@bp.app_errorhandler(403)
+def handle_403(error):
+    flash('Недостаточно прав для выполнения операции', 'warning')
+    return redirect(request.referrer or url_for('docflow.index'))
+
+
+@bp.app_errorhandler(404)
+def handle_404(error):
+    flash('Страница не найдена', 'danger')
+    return redirect(request.referrer or url_for('docflow.index'))
+
+
+@bp.app_errorhandler(500)
+def handle_500(error):
+    flash('Внутренняя ошибка сервера', 'danger')
+    return redirect(request.referrer or url_for('docflow.index'))
