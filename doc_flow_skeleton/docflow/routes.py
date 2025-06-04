@@ -12,7 +12,7 @@ from flask import (
 )
 from flask_login import login_user, login_required, logout_user, current_user
 from flask_mail import Message
-from . import mail
+from . import mail, limiter
 from werkzeug.utils import secure_filename
 import time
 from sqlalchemy import or_
@@ -448,6 +448,7 @@ def delete_user(user_id):
 
 
 @bp.route('/login', methods=['GET', 'POST'])
+@limiter.limit(os.getenv("RATE_LIMIT_LOGIN", "5/minute"))
 def login():
     if request.method == 'GET':
         a = random.randint(1, 9)

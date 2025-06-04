@@ -3,12 +3,17 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_mail import Mail
+from flask_wtf import CSRFProtect
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from dotenv import load_dotenv
 
 # Создаём объекты расширений
 db = SQLAlchemy()
 login_manager = LoginManager()
 mail = Mail()
+csrf = CSRFProtect()
+limiter = Limiter(key_func=get_remote_address)
 
 
 def create_app():
@@ -17,6 +22,13 @@ def create_app():
     template_dir = os.path.join(os.path.dirname(__file__), "..", "templates")
     app = Flask(__name__, template_folder=template_dir)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-me")
+
+    # Настройки безопасности cookie
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_SECURE"] = (
+        os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
+    )
     db_path = os.getenv(
         "DB_PATH",
         os.path.join(os.path.dirname(__file__), "..", "documents.db"),
@@ -38,6 +50,8 @@ def create_app():
     )
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
+    csrf.init_app(app)
+    limiter.init_app(app)
     db.init_app(app)
     login_manager.init_app(app)
     login_manager.login_view = "docflow.login"

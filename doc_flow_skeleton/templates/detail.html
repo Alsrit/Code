@@ -43,6 +43,7 @@
 </table>
 {% if user %}
 <form class="mb-3" method="post" action="{{ url_for('docflow.add_comment', doc_id=doc.id) }}">
+  {{ csrf_token() }}
   <div class="mb-3">
     <label class="form-label">Новый комментарий
       <textarea class="form-control" name="content" rows="3"></textarea>
