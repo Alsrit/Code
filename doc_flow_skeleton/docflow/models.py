@@ -22,6 +22,7 @@ class Document(db.Model):
     created_at = db.Column(db.String)
     updated_at = db.Column(db.String)
     file_name = db.Column(db.String)
+    comments = db.relationship("Comment", backref="document", cascade="all, delete-orphan")
 
 
 class User(UserMixin, db.Model):
@@ -79,6 +80,17 @@ def record_event(doc_id: str, user_id: int | None, action: str):
         timestamp=datetime.utcnow().isoformat(),
     )
     db.session.add(ev)
+
+
+class Comment(db.Model):
+    """Комментарий к документу."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    document_id = db.Column(db.String, db.ForeignKey("document.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    user = db.relationship("User")
+    content = db.Column(db.Text, nullable=False)
+    timestamp = db.Column(db.String)
 
 
 class Organization(db.Model):

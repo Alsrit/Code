@@ -22,6 +22,7 @@ from .models import (
     User,
     DocumentVersion,
     DocumentEvent,
+    Comment,
     ApprovalRoute,
     record_version,
     record_event,
@@ -94,14 +95,45 @@ def view_document_page(doc_id: str):
         .order_by(DocumentEvent.id.desc())
         .all()
     )
+    comments = (
+        db.session.query(Comment, User.username)
+        .outerjoin(User, User.id == Comment.user_id)
+        .filter(Comment.document_id == doc_id)
+        .order_by(Comment.id.desc())
+        .all()
+    )
     return render_template(
         'detail.html',
         doc=doc,
         versions=versions,
         events=events,
+        comments=comments,
         categories=CATEGORIES,
         user=current_user,
     )
+
+
+@bp.route('/documents/<doc_id>/comment', methods=['POST'])
+@login_required
+def add_comment(doc_id):
+    """Добавить комментарий к документу."""
+    doc = Document.query.get(doc_id)
+    if doc is None:
+        return 'Not found', 404
+    content = request.form.get('content')
+    if not content:
+        return 'Текст обязателен', 400
+    comment = Comment(
+        document_id=doc_id,
+        user_id=current_user.id,
+        content=content,
+        timestamp=datetime.utcnow().isoformat(),
+    )
+    db.session.add(comment)
+    record_event(doc_id, current_user.id, 'comment')
+    db.session.commit()
+    notify('Комментарий', f'Добавлен комментарий к документу {doc_id}')
+    return redirect(url_for('docflow.view_document_page', doc_id=doc_id))
 
 
 @bp.route('/documents/new', methods=['GET', 'POST'])

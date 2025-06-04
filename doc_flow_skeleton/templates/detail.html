@@ -27,5 +27,24 @@
   {% endfor %}
   </tbody>
 </table>
+<h2>Комментарии</h2>
+<table class="table table-bordered bg-white">
+  <thead><tr><th>Время</th><th>Пользователь</th><th>Комментарий</th></tr></thead>
+  <tbody>
+  {% for c, name in comments %}
+  <tr><td>{{ c.timestamp }}</td><td>{{ name or '—' }}</td><td>{{ c.content }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if user %}
+<form class="mb-3" method="post" action="{{ url_for('docflow.add_comment', doc_id=doc.id) }}">
+  <div class="mb-3">
+    <label class="form-label">Новый комментарий
+      <textarea class="form-control" name="content" rows="3"></textarea>
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Добавить</button>
+</form>
+{% endif %}
 <a class="btn btn-link" href="{{ url_for('docflow.index') }}">Назад</a>
 {% endblock %}
