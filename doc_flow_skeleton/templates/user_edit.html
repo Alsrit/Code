@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Редактировать пользователя {{ u.username }}</h1>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label">Email
+      <input class="form-control" type="email" name="email" value="{{ u.email or '' }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Пароль
+      <input class="form-control" type="password" name="password" placeholder="Не менять">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Роль
+      <select class="form-select" name="role">
+        <option value="viewer" {% if u.role == 'viewer' %}selected{% endif %}>Читатель</option>
+        <option value="editor" {% if u.role == 'editor' %}selected{% endif %}>Редактор</option>
+        <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Администратор</option>
+      </select>
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+  <a class="btn btn-link" href="{{ url_for('docflow.admin_page') }}">Назад</a>
+</form>
+{% endblock %}

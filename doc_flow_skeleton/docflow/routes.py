@@ -723,6 +723,25 @@ def delete_user_page(user_id):
     return redirect(url_for('docflow.admin_page'))
 
 
+@bp.route('/admin/edit/<int:user_id>', methods=['GET', 'POST'])
+@login_required
+def edit_user_page(user_id):
+    """Редактирование существующего пользователя."""
+    if current_user.role != 'admin':
+        abort(403)
+    user = User.query.get_or_404(user_id)
+    if request.method == 'POST':
+        user.email = request.form.get('email') or None
+        user.role = request.form.get('role', user.role)
+        password = request.form.get('password')
+        if password:
+            user.set_password(password)
+        db.session.commit()
+        flash('Пользователь обновлён', 'success')
+        return redirect(url_for('docflow.admin_page'))
+    return render_template('user_edit.html', u=user, categories=CATEGORIES)
+
+
 @bp.route('/organizations', methods=['GET', 'POST'])
 @login_required
 def organizations_page():
