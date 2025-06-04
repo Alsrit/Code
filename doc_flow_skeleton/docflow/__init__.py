@@ -32,6 +32,12 @@ def create_app():
     app.config["MAIL_USE_SSL"] = os.getenv("MAIL_USE_SSL", "false").lower() == "true"
     app.config["ADMIN_EMAIL"] = os.getenv("ADMIN_EMAIL")
 
+    app.config["UPLOAD_FOLDER"] = os.getenv(
+        "UPLOAD_FOLDER",
+        os.path.join(os.path.dirname(__file__), "..", "uploads"),
+    )
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
     db.init_app(app)
     login_manager.init_app(app)
     mail.init_app(app)

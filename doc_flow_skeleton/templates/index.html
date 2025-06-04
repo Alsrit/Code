@@ -13,6 +13,7 @@
       <th>ID</th>
       <th>Категория</th>
       <th>Организация</th>
+      <th>Файл</th>
       <th>Статус</th>
       <th>Дата создания</th>
       {% if user %}<th>Действия</th>{% endif %}
@@ -24,6 +25,11 @@
       <td>{{ doc.id }}</td>
       <td>{{ doc.category }}</td>
       <td>{{ doc.organization.name if doc.organization_id and doc.organization }}</td>
+      <td>
+        {% if doc.file_name %}
+        <a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">{{ doc.file_name }}</a>
+        {% endif %}
+      </td>
       <td>{{ doc.status }}</td>
       <td>{{ doc.created_at }}</td>
       {% if user %}

@@ -19,6 +19,7 @@ class Document(db.Model):
     organization = db.relationship("Organization")
     created_at = db.Column(db.String)
     updated_at = db.Column(db.String)
+    file_name = db.Column(db.String)
 
 
 class User(UserMixin, db.Model):
@@ -39,6 +40,7 @@ class DocumentVersion(db.Model):
     status = db.Column(db.String)
     category = db.Column(db.String)
     organization_id = db.Column(db.Integer)
+    file_name = db.Column(db.String)
     timestamp = db.Column(db.String)
 
 
@@ -59,6 +61,7 @@ def record_version(doc: Document):
         status=doc.status,
         category=doc.category,
         organization_id=doc.organization_id,
+        file_name=doc.file_name,
         timestamp=datetime.utcnow().isoformat(),
     )
     db.session.add(ver)

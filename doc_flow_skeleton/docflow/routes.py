@@ -1,3 +1,4 @@
+import os
 from flask import (
     Blueprint,
     request,
@@ -7,10 +8,12 @@ from flask import (
     url_for,
     current_app,
     session,
+    send_from_directory,
 )
 from flask_login import login_user, login_required, logout_user, current_user
 from flask_mail import Message
 from . import mail
+from werkzeug.utils import secure_filename
 from .models import (
     db,
     Document,
@@ -25,6 +28,13 @@ from datetime import datetime
 import random
 
 bp = Blueprint('docflow', __name__)
+
+
+@bp.route('/files/<path:filename>')
+@login_required
+def download_file(filename):
+    """Выдать загруженный файл."""
+    return send_from_directory(current_app.config['UPLOAD_FOLDER'], filename)
 
 # Категории документов, используемые в меню
 CATEGORIES = ["Договор", "Согласование", "Общий"]
@@ -59,6 +69,7 @@ def new_document_page():
         content = request.form.get('content', '')
         category = request.form.get('category', 'Общий')
         organization_id = request.form.get('organization')
+        file = request.files.get('file')
         if not doc_id:
             return 'ID required', 400
         now = datetime.utcnow().isoformat()
@@ -71,6 +82,11 @@ def new_document_page():
             created_at=now,
             updated_at=now,
         )
+        if file and file.filename:
+            filename = secure_filename(file.filename)
+            path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
+            file.save(path)
+            doc.file_name = filename
         db.session.add(doc)
         record_version(doc)
         record_event(doc_id, current_user.id, 'create')
@@ -91,6 +107,12 @@ def edit_document_page(doc_id):
         doc.content = request.form.get('content', doc.content)
         doc.category = request.form.get('category', doc.category)
         doc.organization_id = request.form.get('organization', doc.organization_id)
+        file = request.files.get('file')
+        if file and file.filename:
+            filename = secure_filename(file.filename)
+            path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
+            file.save(path)
+            doc.file_name = filename
         status = request.form.get('status', doc.status)
         if status in {'draft', 'approved', 'archived'}:
             doc.status = status
@@ -122,6 +144,7 @@ def list_documents():
     meta = [
         {
             'id': doc.id,
+            'file_name': doc.file_name,
             'status': doc.status,
             'created_at': doc.created_at,
             'updated_at': doc.updated_at,
@@ -139,6 +162,7 @@ def get_document(doc_id):
     return jsonify({
         'id': doc.id,
         'content': doc.content,
+        'file_name': doc.file_name,
         'status': doc.status,
         'created_at': doc.created_at,
         'updated_at': doc.updated_at,
