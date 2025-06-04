@@ -11,9 +11,10 @@
 <body class="bg-light">
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
   <div class="container-fluid">
-  <a class="navbar-brand" href="{{ url_for('docflow.index') }}">Документы</a>
+  <a class="navbar-brand" href="{{ url_for('docflow.menu_page') }}">Документы</a>
   <div class="collapse navbar-collapse">
     <ul class="navbar-nav me-auto">
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.menu_page') }}">Меню</a></li>
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.index') }}">Все</a></li>
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.contracts_page') }}">Договоры</a></li>
       {% for cat in categories %}
@@ -26,6 +27,7 @@
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.organizations_page') }}">Организации</a></li>
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.routes_page') }}">Маршруты</a></li>
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.tags_page') }}">Теги</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.templates_page') }}">Шаблоны</a></li>
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.events_page') }}">События</a></li>
       {% endif %}
     </ul>

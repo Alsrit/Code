@@ -10,6 +10,7 @@
 <form class="d-flex mb-3" method="get">
   {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
   {% if tag_id %}<input type="hidden" name="tag" value="{{ tag_id }}">{% endif %}
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
   <input class="form-control me-2" type="search" name="q" placeholder="Поиск" value="{{ search or '' }}">
   <button class="btn btn-outline-secondary" type="submit">Найти</button>
 </form>
@@ -27,6 +28,14 @@
       <option value="">Все</option>
       {% for t in tags %}
       <option value="{{ t.id }}" {% if tag_id and tag_id|int==t.id %}selected{% endif %}>{{ t.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="me-2">Статус
+    <select class="form-select" name="status" onchange="this.form.submit()">
+      <option value="">Все</option>
+      {% for s in statuses %}
+      <option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s }}</option>
       {% endfor %}
     </select>
   </label>

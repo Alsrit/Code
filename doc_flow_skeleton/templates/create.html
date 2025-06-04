@@ -38,6 +38,16 @@
     </label>
   </div>
   <div class="mb-3">
+    <label class="form-label">Шаблон
+      <select class="form-select" name="template">
+        <option value="" selected>—</option>
+        {% for t in templates %}
+        <option value="{{ t.id }}">{{ t.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
     <label class="form-label">Маршрут
       <select class="form-select" name="route">
         <option value="" selected>—</option>

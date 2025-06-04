@@ -19,6 +19,7 @@ class Document(db.Model):
     organization = db.relationship("Organization")
     route_id = db.Column(db.Integer, db.ForeignKey("approval_route.id"))
     route = db.relationship("ApprovalRoute")
+    step = db.Column(db.Integer, default=0)
     created_at = db.Column(db.String)
     updated_at = db.Column(db.String)
     file_name = db.Column(db.String)
@@ -57,6 +58,7 @@ class DocumentVersion(db.Model):
     organization_id = db.Column(db.Integer)
     file_name = db.Column(db.String)
     route_id = db.Column(db.Integer)
+    step = db.Column(db.Integer)
     timestamp = db.Column(db.String)
 
 
@@ -79,6 +81,7 @@ def record_version(doc: Document):
         organization_id=doc.organization_id,
         file_name=doc.file_name,
         route_id=doc.route_id,
+        step=doc.step,
         timestamp=datetime.utcnow().isoformat(),
     )
     db.session.add(ver)
@@ -175,3 +178,11 @@ class Tag(db.Model):
         secondary="document_tag",
         backref=db.backref("tags", lazy="dynamic"),
     )
+
+
+class Template(db.Model):
+    """Шаблон документа."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), unique=True, nullable=False)
+    content = db.Column(db.Text, nullable=False)

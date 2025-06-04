@@ -28,6 +28,7 @@ from .models import (
     Contract,
     Tag,
     DocumentTag,
+    Template,
     record_version,
     record_event,
 )
@@ -88,6 +89,13 @@ def notify(subject: str, body: str):
         mail.send(msg)
 
 
+@bp.route('/menu')
+@login_required
+def menu_page():
+    """Главное меню после входа."""
+    return render_template('menu.html', categories=CATEGORIES, user=current_user)
+
+
 @bp.route('/')
 def index():
     """Список документов с фильтром по категории, тегу и поиску."""
@@ -96,12 +104,15 @@ def index():
 
     category = request.args.get('category')
     tag_id = request.args.get('tag')
+    status = request.args.get('status')
     search = request.args.get('q')
     query = Document.query
     if category:
         query = query.filter_by(category=category)
     if tag_id:
         query = query.join(DocumentTag).filter(DocumentTag.tag_id == tag_id)
+    if status and status in STATUSES:
+        query = query.filter_by(status=status)
     if search:
         pattern = f"%{search}%"
         query = query.filter(or_(Document.id.like(pattern), Document.content.like(pattern)))
@@ -114,9 +125,11 @@ def index():
         user=user,
         category=category,
         tag_id=tag_id,
+        status=status,
         categories=CATEGORIES,
         tags=tags,
         search=search,
+        statuses=STATUSES,
     )
 
 
@@ -181,6 +194,24 @@ def add_comment(doc_id):
     return redirect(url_for('docflow.view_document_page', doc_id=doc_id))
 
 
+@bp.route('/documents/<doc_id>/next', methods=['POST'])
+@login_required
+def next_step(doc_id):
+    """Перейти к следующему шагу маршрута."""
+    doc = Document.query.get(doc_id)
+    if doc is None or not doc.route:
+        return 'Not found', 404
+    steps = [s.strip() for s in doc.route.steps.split(',') if s.strip()]
+    if doc.step < len(steps):
+        doc.step += 1
+        if doc.step >= len(steps):
+            doc.status = 'approved'
+        record_version(doc)
+        record_event(doc_id, current_user.id, 'next step')
+        db.session.commit()
+    return redirect(url_for('docflow.view_document_page', doc_id=doc_id))
+
+
 @bp.route('/documents/new', methods=['GET', 'POST'])
 @login_required
 def new_document_page():
@@ -191,11 +222,23 @@ def new_document_page():
         organization_id = request.form.get('organization')
         route_id = request.form.get('route')
         status = request.form.get('status', 'draft')
+        template_id = request.form.get('template')
         tag_ids = request.form.getlist('tags')
         file = request.files.get('file')
         if not doc_id:
             return 'ID required', 400
         now = datetime.utcnow().isoformat()
+        if template_id:
+            tmpl = Template.query.get(template_id)
+            if tmpl:
+                org = Organization.query.get(organization_id) if organization_id else None
+                repl = {
+                    '{organization}': org.name if org else '',
+                    '{date}': datetime.utcnow().strftime('%d.%m.%Y'),
+                }
+                content = tmpl.content
+                for k, v in repl.items():
+                    content = content.replace(k, v)
         doc = Document(
             id=doc_id,
             content=content,
@@ -203,6 +246,7 @@ def new_document_page():
             category=category,
             organization_id=organization_id,
             route_id=route_id,
+            step=0,
             created_at=now,
             updated_at=now,
         )
@@ -223,7 +267,8 @@ def new_document_page():
     orgs = Organization.query.all()
     routes = ApprovalRoute.query.all()
     tags = Tag.query.all()
-    return render_template('create.html', orgs=orgs, routes=routes, tags=tags, categories=CATEGORIES, statuses=STATUSES)
+    templates = Template.query.all()
+    return render_template('create.html', orgs=orgs, routes=routes, tags=tags, templates=templates, categories=CATEGORIES, statuses=STATUSES)
 
 
 @bp.route('/documents/<doc_id>/edit', methods=['GET', 'POST'])
@@ -278,7 +323,7 @@ def delete_document_page(doc_id):
         db.session.delete(doc)
         db.session.commit()
         notify('Удалён документ', f'Документ {doc_id} удалён')
-    return redirect(url_for('docflow.index'))
+    return redirect(url_for('docflow.menu_page'))
 
 
 @bp.route('/documents', methods=['GET'])
@@ -608,6 +653,35 @@ def delete_tag(tag_id):
         db.session.delete(tag)
         db.session.commit()
     return redirect(url_for('docflow.tags_page'))
+
+
+@bp.route('/templates', methods=['GET', 'POST'])
+@login_required
+def templates_page():
+    """Просмотр и добавление шаблонов документов."""
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    if request.method == 'POST':
+        name = request.form.get('name')
+        content = request.form.get('content', '')
+        if name and content and not Template.query.filter_by(name=name).first():
+            tmpl = Template(name=name, content=content)
+            db.session.add(tmpl)
+            db.session.commit()
+    templates = Template.query.all()
+    return render_template('templates.html', templates=templates, categories=CATEGORIES)
+
+
+@bp.route('/templates/delete/<int:template_id>', methods=['POST'])
+@login_required
+def delete_template(template_id):
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    tmpl = Template.query.get(template_id)
+    if tmpl:
+        db.session.delete(tmpl)
+        db.session.commit()
+    return redirect(url_for('docflow.templates_page'))
 
 
 @bp.route('/dashboard')

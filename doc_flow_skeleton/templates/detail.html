@@ -9,6 +9,21 @@
   {% endfor %}
 </p>
 <p><strong>Статус:</strong> <span class="badge status-badge-{{ doc.status }}">{{ doc.status }}</span></p>
+{% if doc.route %}
+<h2>Маршрут</h2>
+<ol>
+  {% set steps = doc.route.steps.split(',') %}
+  {% for s in steps %}
+  <li{% if loop.index0 == doc.step %} class="fw-bold"{% endif %}>{{ s.strip() }}</li>
+  {% endfor %}
+</ol>
+{% if user and doc.step < steps|length %}
+<form method="post" action="{{ url_for('docflow.next_step', doc_id=doc.id) }}">
+  {{ csrf_token() }}
+  <button class="btn btn-success" type="submit">Следующий шаг</button>
+</form>
+{% endif %}
+{% endif %}
 {% if doc.file_name %}
 <p><strong>Файл:</strong> <a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">{{ doc.file_name }}</a></p>
 {% endif %}
