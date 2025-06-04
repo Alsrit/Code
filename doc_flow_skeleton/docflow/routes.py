@@ -13,7 +13,7 @@ from flask import (
 )
 from flask_login import login_user, login_required, logout_user, current_user
 from flask_mail import Message
-from . import mail, limiter
+from . import mail
 from werkzeug.utils import secure_filename
 import time
 from sqlalchemy import or_
@@ -512,7 +512,6 @@ def delete_user(user_id):
 
 
 @bp.route('/login', methods=['GET', 'POST'])
-@limiter.limit(lambda: current_app.config.get("RATE_LIMIT_LOGIN", "5/minute"))
 def login():
     if request.method == 'GET':
         site_key = current_app.config.get('RECAPTCHA_PUBLIC_KEY')
@@ -552,7 +551,9 @@ def login():
     login_user(user, remember=bool(data.get('remember')))
     if request.is_json:
         return jsonify({'status': 'logged_in'})
-    return redirect(url_for('docflow.index'))
+    resp = redirect(url_for('docflow.index'))
+    resp.set_cookie('last_user', user.username, max_age=60 * 60 * 24 * 30)
+    return resp
 
 
 @bp.route('/logout')
