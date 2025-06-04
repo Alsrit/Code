@@ -30,6 +30,7 @@ from .models import (
     Tag,
     DocumentTag,
     Template,
+    SmtpSettings,
     record_version,
     record_event,
 )
@@ -82,10 +83,16 @@ STATUSES = ["draft", "review", "approved", "rejected", "archived"]
 
 
 def notify(subject: str, body: str):
-    """Отправить уведомление администратору, если настроена почта."""
-    admin = current_app.config.get("ADMIN_EMAIL")
-    if admin:
-        msg = Message(subject=subject, recipients=[admin], body=body)
+    """Отправить уведомления всем получателям."""
+    from .models import User, SmtpSettings
+
+    settings = SmtpSettings.query.first()
+    recipients = []
+    if settings and settings.admin_email:
+        recipients.append(settings.admin_email)
+    recipients += [u.email for u in User.query.filter_by(notify=True).all() if u.email]
+    if recipients:
+        msg = Message(subject=subject, recipients=recipients, body=body)
         mail.send(msg)
 
 
@@ -548,6 +555,18 @@ def logout():
     return redirect(url_for('docflow.index'))
 
 
+@bp.route('/profile', methods=['GET', 'POST'])
+@login_required
+def profile_page():
+    """Настройки уведомлений пользователя."""
+    if request.method == 'POST':
+        current_user.email = request.form.get('email')
+        current_user.notify = bool(request.form.get('notify'))
+        db.session.commit()
+        flash('Профиль обновлён', 'success')
+    return render_template('profile.html', categories=CATEGORIES, user=current_user)
+
+
 @bp.route('/admin', methods=['GET', 'POST'])
 @login_required
 def admin_page():
@@ -556,15 +575,56 @@ def admin_page():
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
+        email = request.form.get('email')
         role = request.form.get('role', 'viewer')
         if username and password and not User.query.filter_by(username=username).first():
-            user = User(username=username, role=role)
+            user = User(username=username, role=role, email=email)
             user.set_password(password)
             db.session.add(user)
             db.session.commit()
             notify('Добавлен пользователь', f'Пользователь {username} создан')
     users = User.query.all()
     return render_template('admin.html', users=users, categories=CATEGORIES)
+
+
+@bp.route('/smtp', methods=['GET', 'POST'])
+@login_required
+def smtp_page():
+    """Настройки SMTP и проверка отправки."""
+    if current_user.role != 'admin':
+        abort(403)
+    settings = SmtpSettings.query.first()
+    if request.method == 'POST':
+        if not settings:
+            settings = SmtpSettings()
+            db.session.add(settings)
+        settings.server = request.form.get('server') or 'localhost'
+        settings.port = int(request.form.get('port') or 25)
+        settings.username = request.form.get('username') or None
+        settings.password = request.form.get('password') or None
+        settings.use_tls = bool(request.form.get('use_tls'))
+        settings.use_ssl = bool(request.form.get('use_ssl'))
+        settings.admin_email = request.form.get('admin_email') or None
+        db.session.commit()
+        current_app.config.update(
+            MAIL_SERVER=settings.server,
+            MAIL_PORT=settings.port,
+            MAIL_USERNAME=settings.username,
+            MAIL_PASSWORD=settings.password,
+            MAIL_USE_TLS=settings.use_tls,
+            MAIL_USE_SSL=settings.use_ssl,
+            ADMIN_EMAIL=settings.admin_email,
+        )
+        if request.form.get('test'):
+            try:
+                msg = Message('Проверка SMTP', recipients=[settings.admin_email], body='Тестовое сообщение')
+                mail.send(msg)
+                flash('Тестовое письмо отправлено', 'success')
+            except Exception:
+                flash('Не удалось отправить письмо', 'danger')
+        else:
+            flash('Настройки сохранены', 'success')
+    return render_template('smtp.html', settings=settings, categories=CATEGORIES)
 
 
 @bp.route('/admin/delete/<int:user_id>', methods=['POST'])

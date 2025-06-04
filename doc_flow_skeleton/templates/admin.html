@@ -6,6 +6,7 @@
   <div class="row g-2">
     <div class="col"><input class="form-control" name="username" placeholder="Имя пользователя"></div>
     <div class="col"><input class="form-control" name="password" placeholder="Пароль"></div>
+    <div class="col"><input class="form-control" name="email" placeholder="Email"></div>
     <div class="col"><select class="form-select" name="role">
       <option value="viewer">viewer</option>
       <option value="editor">editor</option>
@@ -15,12 +16,13 @@
   </div>
 </form>
 <table class="table table-bordered bg-white">
-  <thead><tr><th>ID</th><th>Имя</th><th>Роль</th><th></th></tr></thead>
+  <thead><tr><th>ID</th><th>Имя</th><th>Email</th><th>Роль</th><th></th></tr></thead>
   <tbody>
   {% for u in users %}
   <tr>
     <td>{{ u.id }}</td>
     <td>{{ u.username }}</td>
+    <td>{{ u.email or '' }}</td>
     <td>{{ u.role }}</td>
     <td>
       <form action="{{ url_for('docflow.delete_user_page', user_id=u.id) }}" method="post" class="d-inline">

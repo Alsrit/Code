@@ -79,5 +79,30 @@ def create_app():
             user.set_password(admin_pass)
             db.session.add(user)
             db.session.commit()
+
+        settings = models.SmtpSettings.query.first()
+        if not settings:
+            settings = models.SmtpSettings(
+                server=app.config["MAIL_SERVER"],
+                port=app.config["MAIL_PORT"],
+                username=app.config.get("MAIL_USERNAME"),
+                password=app.config.get("MAIL_PASSWORD"),
+                use_tls=app.config.get("MAIL_USE_TLS"),
+                use_ssl=app.config.get("MAIL_USE_SSL"),
+                admin_email=app.config.get("ADMIN_EMAIL"),
+            )
+            db.session.add(settings)
+            db.session.commit()
+        else:
+            app.config.update(
+                MAIL_SERVER=settings.server,
+                MAIL_PORT=settings.port,
+                MAIL_USERNAME=settings.username,
+                MAIL_PASSWORD=settings.password,
+                MAIL_USE_TLS=settings.use_tls,
+                MAIL_USE_SSL=settings.use_ssl,
+                ADMIN_EMAIL=settings.admin_email,
+            )
+
         app.register_blueprint(routes.bp)
     return app

@@ -3,6 +3,19 @@ from . import db, login_manager
 from flask_login import UserMixin
 
 
+class SmtpSettings(db.Model):
+    """Настройки SMTP для отправки уведомлений."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    server = db.Column(db.String, default="localhost")
+    port = db.Column(db.Integer, default=25)
+    username = db.Column(db.String)
+    password = db.Column(db.String)
+    use_tls = db.Column(db.Boolean, default=False)
+    use_ssl = db.Column(db.Boolean, default=False)
+    admin_email = db.Column(db.String)
+
+
 @login_manager.user_loader
 def load_user(user_id: str):
     return User.query.get(int(user_id))
@@ -33,6 +46,8 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(128), nullable=False)
     role = db.Column(db.String, default="viewer")
+    email = db.Column(db.String(120))
+    notify = db.Column(db.Boolean, default=False)
 
     def set_password(self, password: str) -> None:
         """Установить пароль, сохранив его хеш."""

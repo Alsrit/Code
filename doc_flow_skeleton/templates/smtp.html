@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Настройки SMTP</h1>
+<form method="post" class="mb-3">
+  {{ csrf_token() }}
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label">Сервер
+        <input class="form-control" name="server" value="{{ settings.server if settings else '' }}">
+      </label>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Порт
+        <input class="form-control" name="port" value="{{ settings.port if settings else 25 }}">
+      </label>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Email администратора
+        <input class="form-control" name="admin_email" value="{{ settings.admin_email if settings else '' }}">
+      </label>
+    </div>
+  </div>
+  <div class="row g-3 mt-2">
+    <div class="col-md-6">
+      <label class="form-label">Имя пользователя
+        <input class="form-control" name="username" value="{{ settings.username if settings else '' }}">
+      </label>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Пароль
+        <input class="form-control" type="password" name="password" value="{{ settings.password if settings else '' }}">
+      </label>
+    </div>
+  </div>
+  <div class="form-check mt-3">
+    <input class="form-check-input" type="checkbox" name="use_tls" id="tls" {% if settings and settings.use_tls %}checked{% endif %}>
+    <label class="form-check-label" for="tls">Использовать TLS</label>
+  </div>
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" name="use_ssl" id="ssl" {% if settings and settings.use_ssl %}checked{% endif %}>
+    <label class="form-check-label" for="ssl">Использовать SSL</label>
+  </div>
+  <button class="btn btn-primary" type="submit" name="save" value="1">Сохранить</button>
+  <button class="btn btn-secondary" type="submit" name="test" value="1">Отправить тест</button>
+</form>
+{% endblock %}
