@@ -7,3 +7,4 @@ flask_limiter
 flask_mail
 
 python-dotenv
+requests

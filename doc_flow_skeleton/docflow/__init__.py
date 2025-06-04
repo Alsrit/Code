@@ -51,6 +51,10 @@ def create_app():
     )
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
+    # Настройки reCAPTCHA
+    app.config["RECAPTCHA_PUBLIC_KEY"] = os.getenv("RECAPTCHA_PUBLIC_KEY")
+    app.config["RECAPTCHA_PRIVATE_KEY"] = os.getenv("RECAPTCHA_PRIVATE_KEY")
+
     csrf.init_app(app)
     limiter.init_app(app)
     db.init_app(app)

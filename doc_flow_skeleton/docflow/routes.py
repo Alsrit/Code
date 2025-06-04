@@ -7,7 +7,6 @@ from flask import (
     redirect,
     url_for,
     current_app,
-    session,
     send_from_directory,
     flash,
     abort,
@@ -35,7 +34,6 @@ from .models import (
     record_event,
 )
 from datetime import datetime
-import random
 
 bp = Blueprint('docflow', __name__)
 
@@ -503,19 +501,29 @@ def delete_user(user_id):
 @limiter.limit(os.getenv("RATE_LIMIT_LOGIN", "5/minute"))
 def login():
     if request.method == 'GET':
-        a = random.randint(1, 9)
-        b = random.randint(1, 9)
-        session['captcha'] = str(a + b)
-        return render_template('login.html', a=a, b=b)
+        site_key = current_app.config.get('RECAPTCHA_PUBLIC_KEY')
+        return render_template('login.html', site_key=site_key)
 
     data = request.json if request.is_json else request.form
-    if not request.is_json:
-        if data.get('captcha') != session.get('captcha'):
-            a = random.randint(1, 9)
-            b = random.randint(1, 9)
-            session['captcha'] = str(a + b)
-            return render_template('login.html', a=a, b=b, error='Неверная капча')
-        session.pop('captcha', None)
+    if not request.is_json and current_app.config.get('RECAPTCHA_PRIVATE_KEY'):
+        import requests
+
+        secret = current_app.config['RECAPTCHA_PRIVATE_KEY']
+        token = data.get('g-recaptcha-response')
+        ok = False
+        if token:
+            try:
+                resp = requests.post(
+                    'https://www.google.com/recaptcha/api/siteverify',
+                    data={'secret': secret, 'response': token},
+                    timeout=5,
+                )
+                ok = resp.json().get('success', False)
+            except Exception:
+                ok = False
+        if not ok:
+            site_key = current_app.config.get('RECAPTCHA_PUBLIC_KEY')
+            return render_template('login.html', site_key=site_key, error='Подтвердите, что вы не робот')
 
     username = data.get('username')
     password = data.get('password')
@@ -525,10 +533,8 @@ def login():
     if user is None:
         if request.is_json:
             return jsonify({'error': 'invalid credentials'}), 401
-        a = random.randint(1, 9)
-        b = random.randint(1, 9)
-        session['captcha'] = str(a + b)
-        return render_template('login.html', a=a, b=b, error='Неверные данные')
+        site_key = current_app.config.get('RECAPTCHA_PUBLIC_KEY')
+        return render_template('login.html', site_key=site_key, error='Неверные данные')
     login_user(user, remember=bool(data.get('remember')))
     if request.is_json:
         return jsonify({'status': 'logged_in'})
