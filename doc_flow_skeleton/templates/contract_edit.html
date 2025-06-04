@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Редактирование договора {{ doc.id }}</h1>
 <form method="post" enctype="multipart/form-data">
-  {{ csrf_token() }}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="mb-3">
     <label class="form-label">Компания
       <select class="form-select" name="company">

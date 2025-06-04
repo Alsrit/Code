@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Шаблоны документов</h1>
 <form method="post" class="mb-3">
-  {{ csrf_token() }}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="mb-3">
     <label class="form-label">Название
       <input class="form-control" name="name">
@@ -24,7 +24,7 @@
     <td>{{ t.name }}</td>
     <td>
       <form method="post" action="{{ url_for('docflow.delete_template', template_id=t.id) }}" class="d-inline">
-        {{ csrf_token() }}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-sm btn-danger" type="submit">Удалить</button>
       </form>
     </td>

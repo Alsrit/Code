@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Общие настройки</h1>
 <form method="post" class="mb-3">
-  {{ csrf_token() }}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="row g-3">
     <div class="col-md-4">
       <label class="form-label">Лимит входа

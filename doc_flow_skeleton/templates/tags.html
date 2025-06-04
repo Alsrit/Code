@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Теги</h1>
 <form method="post" class="mb-3">
-  {{ csrf_token() }}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="input-group">
     <input class="form-control" name="name" placeholder="Название тега">
     <button class="btn btn-primary" type="submit">Добавить</button>
@@ -16,7 +16,7 @@
     <td>{{ tag.id }}</td><td>{{ tag.name }}</td>
     <td>
       <form method="post" action="{{ url_for('docflow.delete_tag', tag_id=tag.id) }}">
-        {{ csrf_token() }}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
       </form>
     </td>
