@@ -113,6 +113,8 @@ def index():
     tag_id = request.args.get('tag')
     status = request.args.get('status')
     search = request.args.get('q')
+    page = int(request.args.get('page', '1'))
+    per_page = int(request.args.get('per_page', '20'))
     query = Document.query
     if category:
         query = query.filter_by(category=category)
@@ -123,12 +125,16 @@ def index():
     if search:
         pattern = f"%{search}%"
         query = query.filter(or_(Document.id.like(pattern), Document.content.like(pattern)))
-    docs = query.all()
+    pagination = query.order_by(Document.created_at.desc()).paginate(
+        page=page, per_page=per_page, error_out=False
+    )
+    docs = pagination.items
     user = current_user if current_user.is_authenticated else None
     tags = Tag.query.all()
     return render_template(
         'index.html',
         docs=docs,
+        pagination=pagination,
         user=user,
         category=category,
         tag_id=tag_id,
