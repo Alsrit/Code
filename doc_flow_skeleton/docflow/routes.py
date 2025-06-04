@@ -26,6 +26,8 @@ from .models import (
     Comment,
     ApprovalRoute,
     Contract,
+    Tag,
+    DocumentTag,
     record_version,
     record_event,
 )
@@ -88,23 +90,29 @@ def notify(subject: str, body: str):
 
 @bp.route('/')
 def index():
-    """Список документов с возможностью поиска и фильтрации по категории."""
+    """Список документов с фильтром по категории, тегу и поиску."""
     category = request.args.get('category')
+    tag_id = request.args.get('tag')
     search = request.args.get('q')
     query = Document.query
     if category:
         query = query.filter_by(category=category)
+    if tag_id:
+        query = query.join(DocumentTag).filter(DocumentTag.tag_id == tag_id)
     if search:
         pattern = f"%{search}%"
         query = query.filter(or_(Document.id.like(pattern), Document.content.like(pattern)))
     docs = query.all()
     user = current_user if current_user.is_authenticated else None
+    tags = Tag.query.all()
     return render_template(
         'index.html',
         docs=docs,
         user=user,
         category=category,
+        tag_id=tag_id,
         categories=CATEGORIES,
+        tags=tags,
         search=search,
     )
 
@@ -180,6 +188,7 @@ def new_document_page():
         organization_id = request.form.get('organization')
         route_id = request.form.get('route')
         status = request.form.get('status', 'draft')
+        tag_ids = request.form.getlist('tags')
         file = request.files.get('file')
         if not doc_id:
             return 'ID required', 400
@@ -200,6 +209,9 @@ def new_document_page():
             filename = save_uploaded(file, doc_id, organization_id)
             doc.file_name = filename
         db.session.add(doc)
+        for t_id in tag_ids:
+            if Tag.query.get(t_id):
+                db.session.add(DocumentTag(document_id=doc_id, tag_id=t_id))
         record_version(doc)
         record_event(doc_id, current_user.id, 'create')
         db.session.commit()
@@ -207,7 +219,8 @@ def new_document_page():
         return redirect(url_for('docflow.index'))
     orgs = Organization.query.all()
     routes = ApprovalRoute.query.all()
-    return render_template('create.html', orgs=orgs, routes=routes, categories=CATEGORIES, statuses=STATUSES)
+    tags = Tag.query.all()
+    return render_template('create.html', orgs=orgs, routes=routes, tags=tags, categories=CATEGORIES, statuses=STATUSES)
 
 
 @bp.route('/documents/<doc_id>/edit', methods=['GET', 'POST'])
@@ -221,6 +234,7 @@ def edit_document_page(doc_id):
         doc.category = request.form.get('category', doc.category)
         doc.organization_id = request.form.get('organization', doc.organization_id)
         doc.route_id = request.form.get('route', doc.route_id)
+        tag_ids = request.form.getlist('tags')
         file = request.files.get('file')
         if file and file.filename:
             if not allowed_file(file.filename):
@@ -233,6 +247,11 @@ def edit_document_page(doc_id):
         if status in STATUSES:
             doc.status = status
         doc.updated_at = datetime.utcnow().isoformat()
+        if tag_ids is not None:
+            DocumentTag.query.filter_by(document_id=doc.id).delete()
+            for t_id in tag_ids:
+                if Tag.query.get(t_id):
+                    db.session.add(DocumentTag(document_id=doc.id, tag_id=t_id))
         record_version(doc)
         record_event(doc.id, current_user.id, 'update')
         db.session.commit()
@@ -240,7 +259,8 @@ def edit_document_page(doc_id):
         return redirect(url_for('docflow.index'))
     orgs = Organization.query.all()
     routes = ApprovalRoute.query.all()
-    return render_template('edit.html', doc=doc, orgs=orgs, routes=routes, categories=CATEGORIES, statuses=STATUSES)
+    tags = Tag.query.all()
+    return render_template('edit.html', doc=doc, orgs=orgs, routes=routes, tags=tags, categories=CATEGORIES, statuses=STATUSES)
 
 
 @bp.route('/documents/<doc_id>/delete', methods=['POST'])
@@ -271,6 +291,26 @@ def list_documents():
         for doc in Document.query.all()
     ]
     return jsonify(meta)
+
+
+@bp.route('/documents.csv')
+@login_required
+def export_documents_csv():
+    """Экспорт списка документов в CSV."""
+    from io import StringIO
+    import csv
+
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['id', 'category', 'status', 'created_at'])
+    for doc in Document.query.all():
+        writer.writerow([doc.id, doc.category, doc.status, doc.created_at])
+    resp = current_app.response_class(
+        output.getvalue(),
+        mimetype='text/csv',
+        headers={'Content-Disposition': 'attachment; filename="documents.csv"'},
+    )
+    return resp
 
 
 @bp.route('/documents/<doc_id>', methods=['GET'])
@@ -532,6 +572,34 @@ def delete_route(route_id):
         db.session.delete(route)
         db.session.commit()
     return redirect(url_for('docflow.routes_page'))
+
+
+@bp.route('/tags', methods=['GET', 'POST'])
+@login_required
+def tags_page():
+    """Просмотр и добавление тегов."""
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    if request.method == 'POST':
+        name = request.form.get('name')
+        if name and not Tag.query.filter_by(name=name).first():
+            tag = Tag(name=name)
+            db.session.add(tag)
+            db.session.commit()
+    tags = Tag.query.all()
+    return render_template('tags.html', tags=tags, categories=CATEGORIES)
+
+
+@bp.route('/tags/delete/<int:tag_id>', methods=['POST'])
+@login_required
+def delete_tag(tag_id):
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    tag = Tag.query.get(tag_id)
+    if tag:
+        db.session.delete(tag)
+        db.session.commit()
+    return redirect(url_for('docflow.tags_page'))
 
 
 @bp.route('/dashboard')

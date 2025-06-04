@@ -47,6 +47,15 @@
     </label>
   </div>
   <div class="mb-3">
+    <label class="form-label">Теги
+      <select class="form-select" name="tags" multiple size="4">
+        {% for t in tags %}
+        <option value="{{ t.id }}">{{ t.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
     <label class="form-label">Статус
       <select class="form-select" name="status">
         {% for s in statuses %}

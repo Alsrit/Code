@@ -3,6 +3,11 @@
 <h1>Документ {{ doc.id }}</h1>
 <p><strong>Категория:</strong> {{ doc.category }}</p>
 <p><strong>Организация:</strong> {{ doc.organization.name if doc.organization }}</p>
+<p><strong>Теги:</strong>
+  {% for t in doc.tags %}
+  <span class="badge bg-secondary">{{ t.name }}</span>
+  {% endfor %}
+</p>
 <p><strong>Статус:</strong> <span class="badge status-badge-{{ doc.status }}">{{ doc.status }}</span></p>
 {% if doc.file_name %}
 <p><strong>Файл:</strong> <a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">{{ doc.file_name }}</a></p>
