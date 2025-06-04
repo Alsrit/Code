@@ -492,3 +492,42 @@ def delete_route(route_id):
         db.session.delete(route)
         db.session.commit()
     return redirect(url_for('docflow.routes_page'))
+
+
+@bp.route('/dashboard')
+@login_required
+def dashboard_page():
+    """Статистика по документам."""
+    status_counts = {
+        s: Document.query.filter_by(status=s).count() for s in STATUSES
+    }
+    category_counts = {
+        c: Document.query.filter_by(category=c).count() for c in CATEGORIES
+    }
+    return render_template(
+        'dashboard.html',
+        status_counts=status_counts,
+        category_counts=category_counts,
+        categories=CATEGORIES,
+        user=current_user,
+    )
+
+
+@bp.route('/events')
+@login_required
+def events_page():
+    """Журнал действий над документами."""
+    if current_user.role != 'admin':
+        return 'Forbidden', 403
+    events = (
+        db.session.query(DocumentEvent, User.username)
+        .outerjoin(User, User.id == DocumentEvent.user_id)
+        .order_by(DocumentEvent.id.desc())
+        .all()
+    )
+    return render_template(
+        'events.html',
+        events=events,
+        categories=CATEGORIES,
+        user=current_user,
+    )

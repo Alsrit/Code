@@ -15,9 +15,13 @@
       {% for cat in categories %}
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.index') }}?category={{ cat }}">{{ cat }}</a></li>
       {% endfor %}
+      {% if user %}
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.dashboard_page') }}">Дашборд</a></li>
+      {% endif %}
       {% if user and user.role == 'admin' %}
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.organizations_page') }}">Организации</a></li>
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.routes_page') }}">Маршруты</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.events_page') }}">События</a></li>
       {% endif %}
     </ul>
     <ul class="navbar-nav ms-auto">

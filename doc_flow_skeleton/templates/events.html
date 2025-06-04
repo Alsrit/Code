@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Журнал событий</h1>
+<table class="table table-bordered bg-white">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Документ</th>
+      <th>Пользователь</th>
+      <th>Действие</th>
+      <th>Время</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for ev, username in events %}
+    <tr>
+      <td>{{ ev.id }}</td>
+      <td>{{ ev.document_id }}</td>
+      <td>{{ username or '-' }}</td>
+      <td>{{ ev.action }}</td>
+      <td>{{ ev.timestamp }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
