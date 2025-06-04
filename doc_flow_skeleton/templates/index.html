@@ -40,7 +40,9 @@
     </select>
   </label>
 </form>
-<table class="table table-bordered table-striped table-hover bg-white">
+<div class="card shadow-sm">
+<div class="table-responsive">
+<table class="table table-bordered table-striped table-hover mb-0">
   <thead>
     <tr>
       <th>ID</th>
@@ -84,6 +86,8 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
+</div>
 <nav>
   <ul class="pagination">
     {% if pagination.has_prev %}
