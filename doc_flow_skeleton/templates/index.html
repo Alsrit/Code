@@ -35,13 +35,13 @@
         <a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">{{ doc.file_name }}</a>
         {% endif %}
       </td>
-      <td>{{ doc.status }}</td>
+      <td><span class="badge status-badge-{{ doc.status }}">{{ doc.status }}</span></td>
       <td>{{ doc.created_at }}</td>
       {% if user %}
       <td>
-        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('docflow.edit_document_page', doc_id=doc.id) }}">Редактировать</a>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('docflow.edit_document_page', doc_id=doc.id) }}" title="Редактировать"><i class="bi bi-pencil"></i></a>
         <form action="{{ url_for('docflow.delete_document_page', doc_id=doc.id) }}" method="post" class="d-inline">
-          <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
+          <button class="btn btn-sm btn-outline-danger" type="submit" title="Удалить"><i class="bi bi-trash"></i></button>
         </form>
       </td>
       {% endif %}
