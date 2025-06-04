@@ -14,6 +14,7 @@ from flask_login import login_user, login_required, logout_user, current_user
 from flask_mail import Message
 from . import mail
 from werkzeug.utils import secure_filename
+import time
 from sqlalchemy import or_
 from .models import (
     db,
@@ -31,6 +32,31 @@ from datetime import datetime
 import random
 
 bp = Blueprint('docflow', __name__)
+
+# Разрешённые расширения файлов
+ALLOWED_EXTENSIONS = {"txt", "pdf", "doc", "docx", "png", "jpg", "jpeg"}
+
+
+def allowed_file(filename: str) -> bool:
+    """Проверить, что файл имеет допустимое расширение."""
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def save_uploaded(file, doc_id: str) -> str:
+    """Сохранить загруженный файл и вернуть имя на диске."""
+    ext = os.path.splitext(file.filename)[1]
+    unique = f"{doc_id}_{int(time.time())}{ext}"
+    filename = secure_filename(unique)
+    path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
+    file.save(path)
+    return filename
+
+
+def remove_file(filename: str) -> None:
+    """Удалить файл из каталога загрузок."""
+    path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
+    if os.path.exists(path):
+        os.remove(path)
 
 
 @bp.route('/files/<path:filename>')
@@ -161,9 +187,9 @@ def new_document_page():
             updated_at=now,
         )
         if file and file.filename:
-            filename = secure_filename(file.filename)
-            path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
-            file.save(path)
+            if not allowed_file(file.filename):
+                return 'Недопустимый тип файла', 400
+            filename = save_uploaded(file, doc_id)
             doc.file_name = filename
         db.session.add(doc)
         record_version(doc)
@@ -189,9 +215,11 @@ def edit_document_page(doc_id):
         doc.route_id = request.form.get('route', doc.route_id)
         file = request.files.get('file')
         if file and file.filename:
-            filename = secure_filename(file.filename)
-            path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
-            file.save(path)
+            if not allowed_file(file.filename):
+                return 'Недопустимый тип файла', 400
+            if doc.file_name:
+                remove_file(doc.file_name)
+            filename = save_uploaded(file, doc_id)
             doc.file_name = filename
         status = request.form.get('status', doc.status)
         if status in STATUSES:
@@ -214,6 +242,8 @@ def delete_document_page(doc_id):
     if doc is not None:
         record_version(doc)
         record_event(doc_id, current_user.id, 'delete')
+        if doc.file_name:
+            remove_file(doc.file_name)
         db.session.delete(doc)
         db.session.commit()
         notify('Удалён документ', f'Документ {doc_id} удалён')
@@ -294,6 +324,8 @@ def delete_document(doc_id):
         return jsonify({'error': 'not found'}), 404
     record_version(doc)
     record_event(doc_id, current_user.id, 'delete')
+    if doc.file_name:
+        remove_file(doc.file_name)
     db.session.delete(doc)
     db.session.commit()
     notify('Удалён документ', f'Документ {doc_id} удалён')
