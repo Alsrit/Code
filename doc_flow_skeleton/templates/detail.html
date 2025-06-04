@@ -30,7 +30,7 @@
 <h2>Содержимое</h2>
 <pre class="bg-white p-3">{{ doc.content }}</pre>
 <h2>История изменений</h2>
-<table class="table table-bordered bg-white">
+<table class="table table-bordered table-striped table-hover bg-white">
   <thead><tr><th>Время</th><th>Статус</th></tr></thead>
   <tbody>
   {% for v in versions %}
@@ -39,7 +39,7 @@
   </tbody>
 </table>
 <h2>События</h2>
-<table class="table table-bordered bg-white">
+<table class="table table-bordered table-striped table-hover bg-white">
   <thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th></tr></thead>
   <tbody>
   {% for ev, name in events %}
@@ -48,7 +48,7 @@
   </tbody>
 </table>
 <h2>Комментарии</h2>
-<table class="table table-bordered bg-white">
+<table class="table table-bordered table-striped table-hover bg-white">
   <thead><tr><th>Время</th><th>Пользователь</th><th>Комментарий</th></tr></thead>
   <tbody>
   {% for c, name in comments %}

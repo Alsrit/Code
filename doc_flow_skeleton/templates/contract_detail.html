@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
 <h1>Договор {{ doc.id }}</h1>
-<table class="table table-bordered bg-white">
+<table class="table table-bordered table-striped table-hover bg-white">
 <tr><th>Компания</th><td>{{ contract.company.name if contract.company_id and contract.company else '' }}</td></tr>
 <tr><th>Контрагент</th><td>{{ contract.counterparty }}</td></tr>
 <tr><th>Номер</th><td>{{ contract.number }}</td></tr>
