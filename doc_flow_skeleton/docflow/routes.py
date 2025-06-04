@@ -31,6 +31,7 @@ from .models import (
     DocumentTag,
     Template,
     SmtpSettings,
+    AppSettings,
     record_version,
     record_event,
 )
@@ -511,7 +512,7 @@ def delete_user(user_id):
 
 
 @bp.route('/login', methods=['GET', 'POST'])
-@limiter.limit(os.getenv("RATE_LIMIT_LOGIN", "5/minute"))
+@limiter.limit(lambda: current_app.config.get("RATE_LIMIT_LOGIN", "5/minute"))
 def login():
     if request.method == 'GET':
         site_key = current_app.config.get('RECAPTCHA_PUBLIC_KEY')
@@ -631,6 +632,30 @@ def smtp_page():
         else:
             flash('Настройки сохранены', 'success')
     return render_template('smtp.html', settings=settings, categories=CATEGORIES)
+
+
+@bp.route('/settings', methods=['GET', 'POST'])
+@login_required
+def settings_page():
+    """Общие настройки приложения."""
+    if current_user.role != 'admin':
+        abort(403)
+    settings = AppSettings.query.first()
+    if request.method == 'POST':
+        if not settings:
+            settings = AppSettings()
+            db.session.add(settings)
+        settings.rate_limit_login = request.form.get('rate_limit_login') or '5/minute'
+        settings.recaptcha_public_key = request.form.get('recaptcha_public_key') or None
+        settings.recaptcha_private_key = request.form.get('recaptcha_private_key') or None
+        db.session.commit()
+        current_app.config.update(
+            RATE_LIMIT_LOGIN=settings.rate_limit_login,
+            RECAPTCHA_PUBLIC_KEY=settings.recaptcha_public_key,
+            RECAPTCHA_PRIVATE_KEY=settings.recaptcha_private_key,
+        )
+        flash('Настройки сохранены', 'success')
+    return render_template('settings.html', settings=settings, categories=CATEGORIES)
 
 
 @bp.route('/admin/delete/<int:user_id>', methods=['POST'])

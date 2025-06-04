@@ -54,6 +54,7 @@ def create_app():
     # Настройки reCAPTCHA
     app.config["RECAPTCHA_PUBLIC_KEY"] = os.getenv("RECAPTCHA_PUBLIC_KEY")
     app.config["RECAPTCHA_PRIVATE_KEY"] = os.getenv("RECAPTCHA_PRIVATE_KEY")
+    app.config["RATE_LIMIT_LOGIN"] = os.getenv("RATE_LIMIT_LOGIN", "5/minute")
 
     csrf.init_app(app)
     limiter.init_app(app)
@@ -102,6 +103,22 @@ def create_app():
                 MAIL_USE_TLS=settings.use_tls,
                 MAIL_USE_SSL=settings.use_ssl,
                 ADMIN_EMAIL=settings.admin_email,
+            )
+
+        general = models.AppSettings.query.first()
+        if not general:
+            general = models.AppSettings(
+                rate_limit_login=app.config["RATE_LIMIT_LOGIN"],
+                recaptcha_public_key=app.config.get("RECAPTCHA_PUBLIC_KEY"),
+                recaptcha_private_key=app.config.get("RECAPTCHA_PRIVATE_KEY"),
+            )
+            db.session.add(general)
+            db.session.commit()
+        else:
+            app.config.update(
+                RATE_LIMIT_LOGIN=general.rate_limit_login or app.config["RATE_LIMIT_LOGIN"],
+                RECAPTCHA_PUBLIC_KEY=general.recaptcha_public_key,
+                RECAPTCHA_PRIVATE_KEY=general.recaptcha_private_key,
             )
 
         app.register_blueprint(routes.bp)

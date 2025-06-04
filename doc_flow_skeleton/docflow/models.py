@@ -16,6 +16,15 @@ class SmtpSettings(db.Model):
     admin_email = db.Column(db.String)
 
 
+class AppSettings(db.Model):
+    """Общие настройки приложения."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    rate_limit_login = db.Column(db.String, default="5/minute")
+    recaptcha_public_key = db.Column(db.String)
+    recaptcha_private_key = db.Column(db.String)
+
+
 @login_manager.user_loader
 def load_user(user_id: str):
     return User.query.get(int(user_id))
