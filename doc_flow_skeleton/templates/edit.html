@@ -58,7 +58,7 @@
     <label class="form-label">Статус
       <select class="form-select" name="status">
         {% for s in statuses %}
-        <option value="{{ s }}" {% if doc.status == s %}selected{% endif %}>{{ s }}</option>
+        <option value="{{ s }}" {% if doc.status == s %}selected{% endif %}>{{ s|status_label }}</option>
         {% endfor %}
       </select>
     </label>

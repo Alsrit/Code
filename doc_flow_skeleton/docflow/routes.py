@@ -12,6 +12,7 @@ from flask import (
     abort,
 )
 from flask_login import login_user, login_required, logout_user, current_user
+from functools import wraps
 from flask_mail import Message
 from . import mail
 from werkzeug.utils import secure_filename
@@ -38,6 +39,52 @@ from .models import (
 from datetime import datetime
 
 bp = Blueprint('docflow', __name__)
+
+# Русские подписи для статусов
+STATUS_LABELS = {
+    'draft': 'Черновик',
+    'review': 'На проверке',
+    'approved': 'Согласован',
+    'rejected': 'Отклонён',
+    'archived': 'Архив',
+}
+
+# Подписи ролей
+ROLE_LABELS = {
+    'viewer': 'Читатель',
+    'editor': 'Редактор',
+    'admin': 'Администратор',
+}
+
+
+def status_label(value: str) -> str:
+    """Возвратить русское название статуса."""
+    return STATUS_LABELS.get(value, value)
+
+
+def role_label(value: str) -> str:
+    """Возвратить русское название роли."""
+    return ROLE_LABELS.get(value, value)
+
+
+def role_required(*roles):
+    """Декоратор для проверки роли пользователя."""
+
+    def decorator(func):
+        @login_required
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            if current_user.role not in roles:
+                abort(403)
+            return func(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+bp.add_app_template_filter(status_label, name="status_label")
+bp.add_app_template_filter(role_label, name="role_label")
 
 # Разрешённые расширения файлов
 ALLOWED_EXTENSIONS = {"txt", "pdf", "doc", "docx", "png", "jpg", "jpeg"}
@@ -92,9 +139,13 @@ def notify(subject: str, body: str):
     if settings and settings.admin_email:
         recipients.append(settings.admin_email)
     recipients += [u.email for u in User.query.filter_by(notify=True).all() if u.email]
-    if recipients:
-        msg = Message(subject=subject, recipients=recipients, body=body)
+    if not recipients or not current_app.config.get("MAIL_SERVER"):
+        return
+    msg = Message(subject=subject, recipients=recipients, body=body)
+    try:
         mail.send(msg)
+    except Exception:
+        flash('Не удалось отправить уведомление', 'danger')
 
 
 @bp.route('/menu')
@@ -209,7 +260,7 @@ def add_comment(doc_id):
 
 
 @bp.route('/documents/<doc_id>/next', methods=['POST'])
-@login_required
+@role_required('editor', 'admin')
 def next_step(doc_id):
     """Перейти к следующему шагу маршрута."""
     doc = Document.query.get(doc_id)
@@ -227,7 +278,7 @@ def next_step(doc_id):
 
 
 @bp.route('/documents/new', methods=['GET', 'POST'])
-@login_required
+@role_required('editor', 'admin')
 def new_document_page():
     if request.method == 'POST':
         doc_id = request.form.get('id')
@@ -240,7 +291,7 @@ def new_document_page():
         tag_ids = request.form.getlist('tags')
         file = request.files.get('file')
         if not doc_id:
-            return 'ID required', 400
+            return 'Не указан ID', 400
         now = datetime.utcnow().isoformat()
         if template_id:
             tmpl = Template.query.get(template_id)
@@ -287,7 +338,7 @@ def new_document_page():
 
 
 @bp.route('/documents/<doc_id>/edit', methods=['GET', 'POST'])
-@login_required
+@role_required('editor', 'admin')
 def edit_document_page(doc_id):
     doc = Document.query.get(doc_id)
     if doc is None:
@@ -328,7 +379,7 @@ def edit_document_page(doc_id):
 
 
 @bp.route('/documents/<doc_id>/delete', methods=['POST'])
-@login_required
+@role_required('editor', 'admin')
 def delete_document_page(doc_id):
     doc = Document.query.get(doc_id)
     if doc is not None:
@@ -381,7 +432,7 @@ def export_documents_csv():
 def get_document(doc_id):
     doc = Document.query.get(doc_id)
     if doc is None:
-        return jsonify({'error': 'not found'}), 404
+        return jsonify({'error': 'не найдено'}), 404
     return jsonify({
         'id': doc.id,
         'content': doc.content,
@@ -415,7 +466,7 @@ def add_document():
 def update_document(doc_id):
     doc = Document.query.get(doc_id)
     if doc is None:
-        return jsonify({'error': 'not found'}), 404
+        return jsonify({'error': 'не найдено'}), 404
     data = request.json or {}
     content = data.get('content')
     if content is not None:
@@ -433,7 +484,7 @@ def update_document(doc_id):
 def delete_document(doc_id):
     doc = Document.query.get(doc_id)
     if doc is None:
-        return jsonify({'error': 'not found'}), 404
+        return jsonify({'error': 'не найдено'}), 404
     record_version(doc)
     record_event(doc_id, current_user.id, 'delete')
     if doc.file_name:
@@ -449,11 +500,11 @@ def delete_document(doc_id):
 def update_status(doc_id):
     doc = Document.query.get(doc_id)
     if doc is None:
-        return jsonify({'error': 'not found'}), 404
+        return jsonify({'error': 'не найдено'}), 404
     data = request.json or {}
     status = data.get('status')
     if status not in STATUSES:
-        return jsonify({'error': 'invalid status'}), 400
+        return jsonify({'error': 'недопустимый статус'}), 400
     doc.status = status
     doc.updated_at = datetime.utcnow().isoformat()
     record_version(doc)
@@ -505,7 +556,7 @@ def delete_user(user_id):
         return jsonify({'error': 'forbidden'}), 403
     user = User.query.get(user_id)
     if user is None:
-        return jsonify({'error': 'not found'}), 404
+        return jsonify({'error': 'не найдено'}), 404
     db.session.delete(user)
     db.session.commit()
     return jsonify({'status': 'deleted', 'id': user_id})
@@ -545,7 +596,7 @@ def login():
         user = None
     if user is None:
         if request.is_json:
-            return jsonify({'error': 'invalid credentials'}), 401
+            return jsonify({'error': 'неверные данные'}), 401
         site_key = current_app.config.get('RECAPTCHA_PUBLIC_KEY')
         return render_template('login.html', site_key=site_key, error='Неверные данные')
     login_user(user, remember=bool(data.get('remember')))
@@ -844,7 +895,7 @@ def contracts_page():
 
 
 @bp.route('/contracts/new', methods=['GET', 'POST'])
-@login_required
+@role_required('editor', 'admin')
 def contract_create_page():
     """Создание нового договора."""
     if request.method == 'POST':
@@ -931,7 +982,7 @@ def contract_detail_page(contract_id):
 
 
 @bp.route('/contracts/<int:contract_id>/edit', methods=['GET', 'POST'])
-@login_required
+@role_required('editor', 'admin')
 def contract_edit_page(contract_id):
     contract = Contract.query.get(contract_id)
     if contract is None:
@@ -991,7 +1042,7 @@ def contract_edit_page(contract_id):
 
 
 @bp.route('/contracts/<int:contract_id>/delete', methods=['POST'])
-@login_required
+@role_required('editor', 'admin')
 def contract_delete_page(contract_id):
     contract = Contract.query.get(contract_id)
     if contract:
