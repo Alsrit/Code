@@ -124,7 +124,7 @@ cookie `last_user`. Пароли хранятся в базе в хеширов�
 - `PUT /documents/<id>` — обновить документ
 - `DELETE /documents/<id>` — удалить документ
 - `POST /documents/<id>/next` — перейти к следующему шагу маршрута
-- `POST /documents/<id>/status` — изменить статус (`draft`, `review`, `approved`, `rejected`, `archived`)
+- `POST /documents/<id>/status` — изменить статус («Черновик», «На проверке», «Согласован», «Отклонён», «Архив»)
 - `GET /documents/<id>/versions` — история изменений
 - `GET /files/<name>` — скачать загруженный файл
 - `GET /dashboard` — сводная статистика по документам

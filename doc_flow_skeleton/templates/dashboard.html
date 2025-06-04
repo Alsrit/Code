@@ -4,7 +4,7 @@
 <h2 class="mt-4">По статусам</h2>
 <ul class="list-group mb-4">
   {% for st, cnt in status_counts.items() %}
-  <li class="list-group-item d-flex justify-content-between"><span>{{ st }}</span><span>{{ cnt }}</span></li>
+  <li class="list-group-item d-flex justify-content-between"><span>{{ st|status_label }}</span><span>{{ cnt }}</span></li>
   {% endfor %}
 </ul>
 <h2>По категориям</h2>
