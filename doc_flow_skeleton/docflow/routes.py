@@ -91,6 +91,9 @@ def notify(subject: str, body: str):
 @bp.route('/')
 def index():
     """Список документов с фильтром по категории, тегу и поиску."""
+    if not current_user.is_authenticated:
+        return redirect(url_for('docflow.login'))
+
     category = request.args.get('category')
     tag_id = request.args.get('tag')
     search = request.args.get('q')

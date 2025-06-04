@@ -4,6 +4,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_mail import Mail
 from flask_wtf import CSRFProtect
+from flask_wtf.csrf import generate_csrf
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from dotenv import load_dotenv
@@ -56,6 +57,11 @@ def create_app():
     login_manager.init_app(app)
     login_manager.login_view = "docflow.login"
     mail.init_app(app)
+
+    @app.context_processor
+    def inject_csrf_token():
+        """Передаём функцию генерации CSRF-токена в шаблоны."""
+        return dict(csrf_token=generate_csrf)
 
     from . import models, routes
 
