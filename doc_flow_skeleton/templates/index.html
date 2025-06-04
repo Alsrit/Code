@@ -7,6 +7,11 @@
   <a class="btn btn-success" href="{{ url_for('docflow.login') }}">Войти</a>
   {% endif %}
 </div>
+<form class="d-flex mb-3" method="get">
+  {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+  <input class="form-control me-2" type="search" name="q" placeholder="Поиск" value="{{ search or '' }}">
+  <button class="btn btn-outline-secondary" type="submit">Найти</button>
+</form>
 <table class="table table-bordered bg-white">
   <thead>
     <tr>
@@ -22,7 +27,7 @@
   <tbody>
   {% for doc in docs %}
     <tr>
-      <td>{{ doc.id }}</td>
+      <td><a href="{{ url_for('docflow.view_document_page', doc_id=doc.id) }}">{{ doc.id }}</a></td>
       <td>{{ doc.category }}</td>
       <td>{{ doc.organization.name if doc.organization_id and doc.organization }}</td>
       <td>

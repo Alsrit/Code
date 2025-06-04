@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Документ {{ doc.id }}</h1>
+<p><strong>Категория:</strong> {{ doc.category }}</p>
+<p><strong>Организация:</strong> {{ doc.organization.name if doc.organization }}</p>
+<p><strong>Статус:</strong> {{ doc.status }}</p>
+{% if doc.file_name %}
+<p><strong>Файл:</strong> <a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">{{ doc.file_name }}</a></p>
+{% endif %}
+<h2>Содержимое</h2>
+<pre class="bg-white p-3">{{ doc.content }}</pre>
+<h2>История изменений</h2>
+<table class="table table-bordered bg-white">
+  <thead><tr><th>Время</th><th>Статус</th></tr></thead>
+  <tbody>
+  {% for v in versions %}
+  <tr><td>{{ v.timestamp }}</td><td>{{ v.status }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>События</h2>
+<table class="table table-bordered bg-white">
+  <thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th></tr></thead>
+  <tbody>
+  {% for ev, name in events %}
+  <tr><td>{{ ev.timestamp }}</td><td>{{ name or '—' }}</td><td>{{ ev.action }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<a class="btn btn-link" href="{{ url_for('docflow.index') }}">Назад</a>
+{% endblock %}

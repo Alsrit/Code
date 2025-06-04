@@ -14,6 +14,7 @@ from flask_login import login_user, login_required, logout_user, current_user
 from flask_mail import Message
 from . import mail
 from werkzeug.utils import secure_filename
+from sqlalchemy import or_
 from .models import (
     db,
     Document,
@@ -50,14 +51,54 @@ def notify(subject: str, body: str):
 
 @bp.route('/')
 def index():
+    """Список документов с возможностью поиска и фильтрации по категории."""
     category = request.args.get('category')
+    search = request.args.get('q')
     query = Document.query
     if category:
         query = query.filter_by(category=category)
+    if search:
+        pattern = f"%{search}%"
+        query = query.filter(or_(Document.id.like(pattern), Document.content.like(pattern)))
     docs = query.all()
     user = current_user if current_user.is_authenticated else None
     return render_template(
-        'index.html', docs=docs, user=user, category=category, categories=CATEGORIES
+        'index.html',
+        docs=docs,
+        user=user,
+        category=category,
+        categories=CATEGORIES,
+        search=search,
+    )
+
+
+@bp.route('/documents/<doc_id>/view')
+@login_required
+def view_document_page(doc_id: str):
+    """Подробный просмотр документа, версий и событий."""
+    doc = Document.query.get(doc_id)
+    if doc is None:
+        return 'Not found', 404
+    versions = (
+        DocumentVersion.query
+        .filter_by(document_id=doc_id)
+        .order_by(DocumentVersion.id.desc())
+        .all()
+    )
+    events = (
+        db.session.query(DocumentEvent, User.username)
+        .outerjoin(User, User.id == DocumentEvent.user_id)
+        .filter(DocumentEvent.document_id == doc_id)
+        .order_by(DocumentEvent.id.desc())
+        .all()
+    )
+    return render_template(
+        'detail.html',
+        doc=doc,
+        versions=versions,
+        events=events,
+        categories=CATEGORIES,
+        user=current_user,
     )
 
 
