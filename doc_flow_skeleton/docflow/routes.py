@@ -602,7 +602,7 @@ def login():
     login_user(user, remember=bool(data.get('remember')))
     if request.is_json:
         return jsonify({'status': 'logged_in'})
-    resp = redirect(url_for('docflow.index'))
+    resp = redirect(url_for('docflow.menu_page'))
     resp.set_cookie('last_user', user.username, max_age=60 * 60 * 24 * 30)
     return resp
 
