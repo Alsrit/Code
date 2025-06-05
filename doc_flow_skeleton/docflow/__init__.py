@@ -36,6 +36,8 @@ def create_app():
         os.path.join(os.path.dirname(__file__), "..", "documents.db"),
     )
     app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
+    # Отключаем лишние сигналы SQLAlchemy для экономии ресурсов
+    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
     # Настройки почты
     app.config["MAIL_SERVER"] = os.getenv("MAIL_SERVER")
