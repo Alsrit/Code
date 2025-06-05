@@ -325,6 +325,7 @@ def new_document_page():
         organization_id = request.form.get('organization')
         status = request.form.get('status', 'draft')
         template_id = request.form.get('template')
+        route_id = request.form.get('route')
         tag_ids = request.form.getlist('tags')
         file = request.files.get('file')
         if not doc_id:
@@ -374,6 +375,7 @@ def new_document_page():
     orgs = Organization.query.all()
     tags = Tag.query.all()
     templates = Template.query.all()
+    routes = ApprovalRoute.query.all()
     return render_template('create.html', orgs=orgs, routes=routes, tags=tags, templates=templates, categories=CATEGORIES, statuses=STATUSES)
 
 
