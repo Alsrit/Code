@@ -3,6 +3,7 @@
 <h1>Меню</h1>
 <div class="list-group">
   <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.index', status='review') }}">Документы на согласовании</a>
+  <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.approvals_page') }}">Требующие моего согласования</a>
   <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.index', status='approved') }}">Согласованные документы</a>
   <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.index') }}">Все документы</a>
 </div>

@@ -18,6 +18,9 @@
   <div class="collapse navbar-collapse" id="navbarMain">
     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.menu_page') }}">Меню</a></li>
+      {% if user %}
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.approvals_page') }}">Мои согласования</a></li>
+      {% endif %}
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.index') }}">Все</a></li>
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.contracts_page') }}">Договоры</a></li>
       <li class="nav-item dropdown">

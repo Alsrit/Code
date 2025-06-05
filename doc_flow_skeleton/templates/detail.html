@@ -9,12 +9,13 @@
   {% endfor %}
 </p>
 <p><strong>Статус:</strong> <span class="badge status-badge-{{ doc.status }}">{{ doc.status|status_label }}</span></p>
-{% if doc.route %}
+{% if steps %}
 <h2>Маршрут</h2>
 <ol>
-  {% set steps = doc.route.steps.split(',') %}
-  {% for s in steps %}
-  <li{% if loop.index0 == doc.step %} class="fw-bold"{% endif %}>{{ s.strip() }}</li>
+  {% for r, label in steps %}
+  <li{% if loop.index0 == doc.step %} class="fw-bold"{% endif %}>
+    {{ label }}{% if r %} ({{ r|role_label }}){% endif %}
+  </li>
   {% endfor %}
 </ol>
 {% if user and doc.step < steps|length %}

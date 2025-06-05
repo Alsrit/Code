@@ -119,6 +119,21 @@ def remove_file(filename: str) -> None:
         os.remove(path)
 
 
+def parse_steps(raw: str) -> list[tuple[str | None, str]]:
+    """Разобрать строку маршрута на пары (роль, описание)."""
+    result = []
+    for part in raw.split(','):
+        part = part.strip()
+        if not part:
+            continue
+        if ':' in part:
+            role, text = part.split(':', 1)
+            result.append((role.strip(), text.strip()))
+        else:
+            result.append((None, part))
+    return result
+
+
 @bp.route('/files/<path:filename>')
 @login_required
 def download_file(filename):
@@ -153,6 +168,26 @@ def notify(subject: str, body: str):
 def menu_page():
     """Главное меню после входа."""
     return render_template('menu.html', categories=CATEGORIES, user=current_user)
+
+
+@bp.route('/approvals')
+@login_required
+def approvals_page():
+    """Документы, ожидающие моего согласования."""
+    docs = []
+    query = Document.query.join(ApprovalRoute, Document.route_id == ApprovalRoute.id)
+    for doc in query.all():
+        steps = parse_steps(doc.route.steps)
+        if doc.step < len(steps):
+            role, _ = steps[doc.step]
+            if current_user.role == 'admin' or role == current_user.role:
+                docs.append(doc)
+    return render_template(
+        'approvals.html',
+        docs=docs,
+        categories=CATEGORIES,
+        user=current_user,
+    )
 
 
 @bp.route('/')
@@ -231,6 +266,7 @@ def view_document_page(doc_id: str):
         versions=versions,
         events=events,
         comments=comments,
+        steps=parse_steps(doc.route.steps) if doc.route else [],
         categories=CATEGORIES,
         user=current_user,
     )
@@ -266,8 +302,11 @@ def next_step(doc_id):
     doc = Document.query.get(doc_id)
     if doc is None or not doc.route:
         abort(404)
-    steps = [s.strip() for s in doc.route.steps.split(',') if s.strip()]
+    steps = parse_steps(doc.route.steps)
     if doc.step < len(steps):
+        step_role, _ = steps[doc.step]
+        if step_role and current_user.role not in ('admin', step_role):
+            abort(403)
         doc.step += 1
         if doc.step >= len(steps):
             doc.status = 'approved'
