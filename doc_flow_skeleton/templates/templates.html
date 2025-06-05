@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Шаблоны документов</h1>
+<form method="post" class="mb-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label">Название
+      <input class="form-control" name="name">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Содержимое
+      <textarea class="form-control" name="content" rows="5"></textarea>
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Добавить</button>
+</form>
+<table class="table table-bordered table-striped table-hover bg-white">
+  <thead><tr><th>ID</th><th>Название</th><th></th></tr></thead>
+  <tbody>
+  {% for t in templates %}
+  <tr>
+    <td>{{ t.id }}</td>
+    <td>{{ t.name }}</td>
+    <td>
+      <form method="post" action="{{ url_for('docflow.delete_template', template_id=t.id) }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-danger" type="submit">Удалить</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<a class="btn btn-link" href="{{ url_for('docflow.index') }}">Назад</a>
+{% endblock %}

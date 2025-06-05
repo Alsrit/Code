@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Общие настройки</h1>
+<form method="post" class="mb-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label">Лимит входа
+        <input class="form-control" name="rate_limit_login" value="{{ settings.rate_limit_login if settings else '5/minute' }}">
+      </label>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">reCAPTCHA public
+        <input class="form-control" name="recaptcha_public_key" value="{{ settings.recaptcha_public_key if settings else '' }}">
+      </label>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">reCAPTCHA private
+        <input class="form-control" name="recaptcha_private_key" value="{{ settings.recaptcha_private_key if settings else '' }}">
+      </label>
+    </div>
+  </div>
+  <button class="btn btn-primary mt-3" type="submit">Сохранить</button>
+</form>
+{% endblock %}

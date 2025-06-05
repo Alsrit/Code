@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Редактировать {{ doc.id }}</h1>
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label">Содержимое
+      <textarea class="form-control" name="content" rows="10">{{ doc.content }}</textarea>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Категория
+      <select class="form-select" name="category">
+        {% for c in categories %}
+        <option value="{{ c }}" {% if doc.category == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Организация
+      <select class="form-select" name="organization">
+        <option value="">—</option>
+        {% for o in orgs %}
+        <option value="{{ o.id }}" {% if doc.organization_id == o.id %}selected{% endif %}>{{ o.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Маршрут
+      <select class="form-select" name="route">
+        <option value="">—</option>
+        {% for r in routes %}
+        <option value="{{ r.id }}" {% if doc.route_id == r.id %}selected{% endif %}>{{ r.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Теги
+      <select class="form-select" name="tags" multiple size="4">
+        {% for t in tags %}
+        <option value="{{ t.id }}" {% if t in doc.tags %}selected{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Файл
+      <input class="form-control" type="file" name="file" accept=".pdf">
+    </label>
+    {% if doc.file_name %}
+    <p>Текущий: <a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">{{ doc.file_name }}</a></p>
+    {% endif %}
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Статус
+      <select class="form-select" name="status">
+        {% for s in statuses %}
+        <option value="{{ s }}" {% if doc.status == s %}selected{% endif %}>{{ s|status_label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+  <a class="btn btn-link" href="{{ url_for('docflow.index') }}">Назад</a>
+</form>
+{% endblock %}

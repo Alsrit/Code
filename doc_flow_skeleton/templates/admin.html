@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Пользователи</h1>
+<form class="mb-3" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-2">
+    <div class="col"><input class="form-control" name="username" placeholder="Имя пользователя"></div>
+    <div class="col"><input class="form-control" name="password" placeholder="Пароль"></div>
+    <div class="col"><input class="form-control" name="email" placeholder="Email"></div>
+    <div class="col"><select class="form-select" name="role">
+      <option value="viewer">Читатель</option>
+      <option value="editor">Редактор</option>
+      <option value="admin">Администратор</option>
+    </select></div>
+    <div class="col-auto"><button class="btn btn-primary" type="submit">Добавить</button></div>
+  </div>
+</form>
+<table class="table table-bordered table-striped table-hover bg-white">
+  <thead><tr><th>ID</th><th>Имя</th><th>Email</th><th>Роль</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.id }}</td>
+    <td>{{ u.username }}</td>
+    <td>{{ u.email or '' }}</td>
+    <td>{{ u.role|role_label }}</td>
+    <td>
+      <a class="btn btn-sm btn-secondary" href="{{ url_for('docflow.edit_user_page', user_id=u.id) }}">Изменить</a>
+      <form action="{{ url_for('docflow.delete_user_page', user_id=u.id) }}" method="post" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-danger" type="submit">Удалить</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

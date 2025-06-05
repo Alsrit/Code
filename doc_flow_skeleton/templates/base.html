@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or 'Документооборот' }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.2/dist/flatly/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+  <div class="container-fluid">
+  <a class="navbar-brand" href="{{ url_for('docflow.menu_page') }}">Документы</a>
+  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Меню">
+    <span class="navbar-toggler-icon"></span>
+  </button>
+  <div class="collapse navbar-collapse" id="navbarMain">
+    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.menu_page') }}">Меню</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.index') }}">Все</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.contracts_page') }}">Договоры</a></li>
+      <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" id="navCategory" role="button" data-bs-toggle="dropdown" aria-expanded="false">Категории</a>
+        <ul class="dropdown-menu" aria-labelledby="navCategory">
+          {% for cat in categories %}
+          <li><a class="dropdown-item" href="{{ url_for('docflow.index') }}?category={{ cat }}">{{ cat }}</a></li>
+          {% endfor %}
+        </ul>
+      </li>
+      {% if user %}
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.dashboard_page') }}">Статистика</a></li>
+      {% endif %}
+      {% if user and user.role == 'admin' %}
+      <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" id="navAdmin" role="button" data-bs-toggle="dropdown" aria-expanded="false">Администрирование</a>
+        <ul class="dropdown-menu" aria-labelledby="navAdmin">
+          <li><a class="dropdown-item" href="{{ url_for('docflow.organizations_page') }}">Организации</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('docflow.routes_page') }}">Маршруты</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('docflow.tags_page') }}">Теги</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('docflow.templates_page') }}">Шаблоны</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('docflow.events_page') }}">События</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('docflow.smtp_page') }}">SMTP</a></li>
+          <li><a class="dropdown-item" href="{{ url_for('docflow.settings_page') }}">Настройки</a></li>
+        </ul>
+      </li>
+      {% endif %}
+    </ul>
+    <ul class="navbar-nav ms-auto">
+      {% if user %}
+      {% if user.role == 'admin' %}
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.admin_page') }}">Админ</a></li>
+      {% endif %}
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.profile_page') }}">Профиль</a></li>
+      <li class="nav-item"><span class="navbar-text me-2">{{ user.username }}</span></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.logout') }}">Выйти</a></li>
+      {% else %}
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.login') }}">Войти</a></li>
+      {% endif %}
+    </ul>
+  </div>
+  </div>
+</nav>
+<div class="container-lg py-4">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, msg in messages %}
+    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+      {{ msg }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+  {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

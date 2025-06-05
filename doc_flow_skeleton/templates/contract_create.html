@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Новый договор</h1>
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label">ID
+      <input class="form-control" name="id">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Компания
+      <select class="form-select" name="company">
+        {% for o in orgs %}
+        <option value="{{ o.id }}">{{ o.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Контрагент
+      <input class="form-control" name="counterparty">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Номер договора
+      <input class="form-control" name="number">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Информация об объекте
+      <input class="form-control" name="object_info">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Населённый пункт
+      <input class="form-control" name="city">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Адрес
+      <input class="form-control" name="address">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Сумма в месяц
+      <input class="form-control" name="monthly_amount">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Комментарий
+      <textarea class="form-control" name="comment"></textarea>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Дата подписания
+      <input class="form-control" name="signed_date" placeholder="дд.мм.гггг">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Действует по
+      <input class="form-control" name="end_date" placeholder="дд.мм.гггг">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Файл договора
+      <input class="form-control" type="file" name="file" accept=".pdf">
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Создать</button>
+  <a class="btn btn-link" href="{{ url_for('docflow.contracts_page') }}">Назад</a>
+</form>
+{% endblock %}

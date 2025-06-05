@@ -1,0 +1,12 @@
+body {
+  font-family: 'Segoe UI', Roboto, sans-serif;
+  background-color: #f8f9fa;
+}
+.table td, .table th { vertical-align: middle; }
+.card { border-radius: 0.5rem; }
+.navbar-brand { font-weight: 600; }
+.status-badge-draft { background-color: #6c757d; }
+.status-badge-review { background-color: #ffc107; color: #212529; }
+.status-badge-approved { background-color: #198754; }
+.status-badge-rejected { background-color: #dc3545; }
+.status-badge-archived { background-color: #0d6efd; }

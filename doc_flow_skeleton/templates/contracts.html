@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Договоры</h1>
+<div class="mb-3">
+  <a class="btn btn-primary" href="{{ url_for('docflow.contract_create_page') }}">Новый договор</a>
+</div>
+<table class="table table-bordered table-striped table-hover bg-white">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Компания</th>
+      <th>Контрагент</th>
+      <th>Номер</th>
+      <th>Файл</th>
+      <th>Статус</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for c, d, org in contracts %}
+    <tr>
+      <td><a href="{{ url_for('docflow.contract_detail_page', contract_id=c.id) }}">{{ d.id }}</a></td>
+      <td>{{ org.name if org else '' }}</td>
+      <td>{{ c.counterparty }}</td>
+      <td>{{ c.number }}</td>
+      <td>{% if d.file_name %}<a href="{{ url_for('docflow.download_file', filename=d.file_name) }}">файл</a>{% endif %}</td>
+      <td><span class="badge status-badge-{{ d.status }}">{{ d.status|status_label }}</span></td>
+      <td>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('docflow.contract_edit_page', contract_id=c.id) }}" title="Редактировать"><i class="bi bi-pencil"></i></a>
+        <form action="{{ url_for('docflow.contract_delete_page', contract_id=c.id) }}" method="post" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-danger" type="submit" title="Удалить"><i class="bi bi-trash"></i></button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

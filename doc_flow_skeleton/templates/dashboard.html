@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Дашборд</h1>
+<h2 class="mt-4">По статусам</h2>
+<ul class="list-group mb-4">
+  {% for st, cnt in status_counts.items() %}
+  <li class="list-group-item d-flex justify-content-between"><span>{{ st|status_label }}</span><span>{{ cnt }}</span></li>
+  {% endfor %}
+</ul>
+<h2>По категориям</h2>
+<ul class="list-group">
+  {% for cat, cnt in category_counts.items() %}
+  <li class="list-group-item d-flex justify-content-between"><span>{{ cat }}</span><span>{{ cnt }}</span></li>
+  {% endfor %}
+</ul>
+{% endblock %}

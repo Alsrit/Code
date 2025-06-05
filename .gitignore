@@ -1,0 +1,5 @@
+__pycache__/
+doc_flow_skeleton/documents.db
+doc_flow_skeleton/__pycache__/
+.env
+uploads/
