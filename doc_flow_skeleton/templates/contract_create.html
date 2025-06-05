@@ -17,16 +17,6 @@
       </select>
     </label>
   </div>
-  <div class="mb-3" id="route-block">
-    <label class="form-label">Маршрут согласования
-      <select class="form-select" name="route">
-        <option value="">—</option>
-        {% for r in routes %}
-        <option value="{{ r.id }}">{{ r.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-  </div>
   <div class="mb-3">
     <label class="form-label">Контрагент
       <input class="form-control" name="counterparty">
@@ -80,25 +70,5 @@
   <button class="btn btn-primary" type="submit">Создать</button>
   <button class="btn btn-secondary ms-2" type="button" onclick="history.back()">Отмена</button>
 </form>
-<script>
-function updateRoute() {
-  const org = document.querySelector('select[name=company]').value;
-  fetch(`/organizations/${org}/default_route`)
-    .then(r => r.json())
-    .then(data => {
-      const select = document.querySelector('select[name=route]');
-      if (data.route_id) {
-        select.value = data.route_id;
-        select.disabled = true;
-        document.getElementById('route-block').style.display = 'none';
-      } else {
-        select.disabled = false;
-        select.value = '';
-        document.getElementById('route-block').style.display = 'block';
-      }
-    });
-}
-document.querySelector('select[name=company]').addEventListener('change', updateRoute);
-window.addEventListener('load', updateRoute);
-</script>
+
 {% endblock %}

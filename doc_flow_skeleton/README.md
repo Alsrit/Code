@@ -97,12 +97,7 @@ cookie `last_user`. Пароли хранятся в базе в хеширов�
 - параметры `?page=` и `?per_page=` управляют пагинацией
 - `GET /login` и `POST /login` — вход с reCAPTCHA (или JSON)
 - `GET /menu` — главное меню после входа
-- `GET /approvals` — документы, требующие моего согласования
-- `GET /documents/new` — создание документа (требует входа)
-- `GET /documents/<id>/edit` — редактирование (требует входа)
-- `POST /documents/<id>/delete` — удалить документ через веб
-- `GET /documents/<id>/view` — подробная страница документа
-- `POST /documents/<id>/comment` — добавить комментарий к документу
+- `GET /approvals` — договоры, требующие моего согласования
 - `GET /logout` — выход
 - `POST /users` — добавить пользователя (роль `admin`)
 - `DELETE /users/<id>` — удалить пользователя (роль `admin`)
@@ -127,15 +122,6 @@ cookie `last_user`. Пароли хранятся в базе в хеширов�
 - `POST /templates/delete/<id>` — удалить шаблон
 - `GET /persons` — список и добавление сотрудников (роль `admin`)
 - `POST /persons/delete/<id>` — удалить сотрудника
-- `GET /documents` — список документов (JSON)
-- `GET /documents.csv` — выгрузить метаданные документов в CSV
-- `GET /documents/<id>` — получить документ
-- `POST /documents` — создать документ
-- `PUT /documents/<id>` — обновить документ
-- `DELETE /documents/<id>` — удалить документ
-- `POST /documents/<id>/next` — перейти к следующему шагу маршрута
-- `POST /documents/<id>/status` — изменить статус («Черновик», «На проверке», «Согласован», «Отклонён», «Архив»)
-- `GET /documents/<id>/versions` — история изменений
 - `GET /files/<name>` — скачать загруженный файл
 - `GET /dashboard` — сводная статистика по документам
 - `GET /events` — журнал действий (только для администратора)
@@ -144,6 +130,7 @@ cookie `last_user`. Пароли хранятся в базе в хеширов�
 - `GET /contracts/<id>` — просмотр договора
 - `GET /contracts/<id>/edit` — редактирование договора
 - `POST /contracts/<id>/delete` — удаление договора
+- `POST /contracts/<id>/submit` — отправить договор на согласование
 
 Таблицы `document_event` и `document_version` позволяют видеть, кто и когда
 изменял документы.

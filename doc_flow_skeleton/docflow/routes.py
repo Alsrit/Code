@@ -194,9 +194,8 @@ def approvals_page():
 
 @bp.route('/')
 def index():
-    """Список документов с фильтром по категории, тегу и поиску."""
-    if not current_user.is_authenticated:
-        return redirect(url_for('docflow.login'))
+    """Перенаправить на список договоров."""
+    return redirect(url_for('docflow.contracts_page'))
 
     category = request.args.get('category')
     tag_id = request.args.get('tag')
@@ -326,7 +325,6 @@ def new_document_page():
         content = request.form.get('content', '')
         category = request.form.get('category', 'Общий')
         organization_id = request.form.get('organization')
-        route_id = request.form.get('route')
         status = request.form.get('status', 'draft')
         template_id = request.form.get('template')
         tag_ids = request.form.getlist('tags')
@@ -376,7 +374,6 @@ def new_document_page():
         notify('Создан документ', f'Создан документ {doc_id}')
         return redirect(url_for('docflow.index'))
     orgs = Organization.query.all()
-    routes = ApprovalRoute.query.all()
     tags = Tag.query.all()
     templates = Template.query.all()
     return render_template('create.html', orgs=orgs, routes=routes, tags=tags, templates=templates, categories=CATEGORIES, statuses=STATUSES)
@@ -1027,7 +1024,8 @@ def contract_create_page():
     if request.method == 'POST':
         doc_id = request.form.get('id')
         company_id = request.form.get('company')
-        route_id = request.form.get('route')
+        org = Organization.query.get(company_id) if company_id else None
+        route_id = str(org.default_route_id) if org and org.default_route_id else None
         counterparty = request.form.get('counterparty')
         number = request.form.get('number')
         object_info = request.form.get('object_info')
@@ -1039,10 +1037,6 @@ def contract_create_page():
         end_date = request.form.get('end_date')
         file = request.files.get('file')
         now = datetime.utcnow().isoformat()
-        if not route_id and company_id:
-            org = Organization.query.get(company_id)
-            if org and org.default_route_id:
-                route_id = str(org.default_route_id)
         doc = Document(
             id=doc_id,
             content=comment or '',
@@ -1093,8 +1087,7 @@ def contract_create_page():
         notify('Создан договор', f'Договор {doc_id} создан')
         return redirect(url_for('docflow.contracts_page'))
     orgs = Organization.query.all()
-    routes = ApprovalRoute.query.all()
-    return render_template('contract_create.html', orgs=orgs, routes=routes, categories=CATEGORIES)
+    return render_template('contract_create.html', orgs=orgs, categories=CATEGORIES)
 
 
 @bp.route('/contracts/<int:contract_id>')
@@ -1116,6 +1109,25 @@ def contract_detail_page(contract_id):
     )
 
 
+@bp.route('/contracts/<int:contract_id>/submit', methods=['POST'])
+@role_required('editor', 'admin')
+def contract_submit_page(contract_id):
+    """Отправить договор на согласование."""
+    contract = Contract.query.get(contract_id)
+    if not contract:
+        abort(404)
+    doc = Document.query.get(contract.document_id)
+    if not doc:
+        abort(404)
+    if doc.status == 'draft':
+        doc.status = 'review'
+        record_version(doc)
+        record_event(doc.id, current_user.id, 'submit contract')
+        db.session.commit()
+        notify('Договор отправлен', f'Договор {doc.id} передан на согласование')
+    return redirect(url_for('docflow.contract_detail_page', contract_id=contract_id))
+
+
 @bp.route('/contracts/<int:contract_id>/edit', methods=['GET', 'POST'])
 @role_required('editor', 'admin')
 def contract_edit_page(contract_id):
@@ -1125,7 +1137,8 @@ def contract_edit_page(contract_id):
     doc = Document.query.get(contract.document_id)
     if request.method == 'POST':
         company_id = request.form.get('company')
-        route_id = request.form.get('route')
+        org = Organization.query.get(company_id) if company_id else None
+        route_id = str(org.default_route_id) if org and org.default_route_id else doc.route_id
         contract.company_id = company_id
         contract.counterparty = request.form.get('counterparty')
         contract.number = request.form.get('number')
@@ -1158,10 +1171,6 @@ def contract_edit_page(contract_id):
             filename = save_uploaded(file, doc.id, company_id)
             doc.file_name = filename
             contract.file_name = filename
-        if not route_id and company_id:
-            org = Organization.query.get(company_id)
-            if org and org.default_route_id:
-                route_id = str(org.default_route_id)
         doc.organization_id = company_id
         doc.route_id = route_id
         doc.updated_at = datetime.utcnow().isoformat()
@@ -1172,13 +1181,11 @@ def contract_edit_page(contract_id):
         notify('Обновлён договор', f'Договор {doc.id} изменён')
         return redirect(url_for('docflow.contracts_page'))
     orgs = Organization.query.all()
-    routes = ApprovalRoute.query.all()
     return render_template(
         'contract_edit.html',
         contract=contract,
         doc=doc,
         orgs=orgs,
-        routes=routes,
         categories=CATEGORIES,
         user=current_user,
     )

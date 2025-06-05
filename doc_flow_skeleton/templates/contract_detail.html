@@ -22,11 +22,18 @@
   </li>
   {% endfor %}
 </ol>
-{% if user and doc.step < steps|length %}
-<form method="post" action="{{ url_for('docflow.next_step', doc_id=doc.id) }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <button class="btn btn-success" type="submit">Следующий шаг</button>
-</form>
+{% if user %}
+  {% if doc.status == 'draft' %}
+  <form method="post" action="{{ url_for('docflow.contract_submit_page', contract_id=contract.id) }}" class="mb-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-success" type="submit">Отправить на согласование</button>
+  </form>
+  {% elif doc.step < steps|length %}
+  <form method="post" action="{{ url_for('docflow.next_step', doc_id=doc.id) }}" class="mb-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-success" type="submit">Следующий шаг</button>
+  </form>
+  {% endif %}
 {% endif %}
 {% endif %}
 <a class="btn btn-outline-primary" href="{{ url_for('docflow.contract_edit_page', contract_id=contract.id) }}">Редактировать</a>
