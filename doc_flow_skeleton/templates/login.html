@@ -18,9 +18,11 @@
               <input class="form-control" type="password" name="password">
             </label>
           </div>
+          {% if site_key %}
           <div class="mb-3 text-center">
             <div class="g-recaptcha" data-sitekey="{{ site_key }}"></div>
           </div>
+          {% endif %}
           <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" name="remember" id="remember">
             <label class="form-check-label" for="remember">Запомнить меня</label>
@@ -31,5 +33,5 @@
 </div>
 </div>
 </div>
-<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+{% if site_key %}<script src="https://www.google.com/recaptcha/api.js" async defer></script>{% endif %}
 {% endblock %}

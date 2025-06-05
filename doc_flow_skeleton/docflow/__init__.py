@@ -21,7 +21,8 @@ def create_app():
     """Фабрика приложения."""
     load_dotenv()
     template_dir = os.path.join(os.path.dirname(__file__), "..", "templates")
-    app = Flask(__name__, template_folder=template_dir)
+    static_dir = os.path.join(os.path.dirname(__file__), "static")
+    app = Flask(__name__, template_folder=template_dir, static_folder=static_dir)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-me")
 
     # Настройки безопасности cookie
