@@ -13,6 +13,22 @@
 <tr><th>Действует по</th><td>{{ contract.end_date }}</td></tr>
 <tr><th>Файл</th><td>{% if doc.file_name %}<a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">файл</a>{% endif %}</td></tr>
 </table>
+{% if steps %}
+<h2>Маршрут</h2>
+<ol>
+  {% for r, label in steps %}
+  <li{% if loop.index0 == doc.step %} class="fw-bold"{% endif %}>
+    {{ label }}{% if r %} ({{ r|role_label }}){% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% if user and doc.step < steps|length %}
+<form method="post" action="{{ url_for('docflow.next_step', doc_id=doc.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-success" type="submit">Следующий шаг</button>
+</form>
+{% endif %}
+{% endif %}
 <a class="btn btn-outline-primary" href="{{ url_for('docflow.contract_edit_page', contract_id=contract.id) }}">Редактировать</a>
 <button class="btn btn-secondary ms-2" type="button" onclick="history.back()">Отмена</button>
 {% endblock %}

@@ -9,6 +9,15 @@
     </label>
   </div>
   <div class="mb-3">
+    <label class="form-label">Маршрут согласования
+      <select class="form-select" name="route">
+        {% for r in routes %}
+        <option value="{{ r.id }}">{{ r.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
     <label class="form-label">Компания
       <select class="form-select" name="company">
         {% for o in orgs %}

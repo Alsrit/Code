@@ -961,6 +961,7 @@ def contract_create_page():
     if request.method == 'POST':
         doc_id = request.form.get('id')
         company_id = request.form.get('company')
+        route_id = request.form.get('route')
         counterparty = request.form.get('counterparty')
         number = request.form.get('number')
         object_info = request.form.get('object_info')
@@ -978,6 +979,7 @@ def contract_create_page():
             status='draft',
             category='Договор',
             organization_id=company_id,
+            route_id=route_id,
             created_at=now,
             updated_at=now,
         )
@@ -1021,7 +1023,8 @@ def contract_create_page():
         notify('Создан договор', f'Договор {doc_id} создан')
         return redirect(url_for('docflow.contracts_page'))
     orgs = Organization.query.all()
-    return render_template('contract_create.html', orgs=orgs, categories=CATEGORIES)
+    routes = ApprovalRoute.query.all()
+    return render_template('contract_create.html', orgs=orgs, routes=routes, categories=CATEGORIES)
 
 
 @bp.route('/contracts/<int:contract_id>')
@@ -1032,10 +1035,12 @@ def contract_detail_page(contract_id):
     if contract is None:
         abort(404)
     doc = Document.query.get(contract.document_id)
+    steps = parse_steps(doc.route.steps) if doc and doc.route else []
     return render_template(
         'contract_detail.html',
         contract=contract,
         doc=doc,
+        steps=steps,
         categories=CATEGORIES,
         user=current_user,
     )
@@ -1050,6 +1055,7 @@ def contract_edit_page(contract_id):
     doc = Document.query.get(contract.document_id)
     if request.method == 'POST':
         company_id = request.form.get('company')
+        route_id = request.form.get('route')
         contract.company_id = company_id
         contract.counterparty = request.form.get('counterparty')
         contract.number = request.form.get('number')
@@ -1083,6 +1089,7 @@ def contract_edit_page(contract_id):
             doc.file_name = filename
             contract.file_name = filename
         doc.organization_id = company_id
+        doc.route_id = route_id
         doc.updated_at = datetime.utcnow().isoformat()
         contract.document_id = doc.id
         record_version(doc)
@@ -1091,11 +1098,13 @@ def contract_edit_page(contract_id):
         notify('Обновлён договор', f'Договор {doc.id} изменён')
         return redirect(url_for('docflow.contracts_page'))
     orgs = Organization.query.all()
+    routes = ApprovalRoute.query.all()
     return render_template(
         'contract_edit.html',
         contract=contract,
         doc=doc,
         orgs=orgs,
+        routes=routes,
         categories=CATEGORIES,
         user=current_user,
     )
