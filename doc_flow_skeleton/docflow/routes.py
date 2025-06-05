@@ -825,6 +825,19 @@ def delete_organization(org_id):
     return redirect(url_for('docflow.organizations_page'))
 
 
+@bp.route('/organizations/<int:org_id>/default_route')
+@login_required
+def organization_default_route(org_id: int):
+    """Вернуть маршрут по умолчанию для организации."""
+    org = Organization.query.get(org_id)
+    if org and org.default_route:
+        return jsonify({
+            'route_id': org.default_route.id,
+            'route_name': org.default_route.name,
+        })
+    return jsonify({'route_id': None})
+
+
 @bp.route('/routes', methods=['GET', 'POST'])
 @login_required
 def routes_page():
