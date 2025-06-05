@@ -12,9 +12,11 @@
   {% if tag_id %}<input type="hidden" name="tag" value="{{ tag_id }}">{% endif %}
   {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
   <input class="form-control me-2" type="search" name="q" placeholder="Поиск" value="{{ search or '' }}">
-  <button class="btn btn-outline-secondary" type="submit">Найти</button>
+  <button class="btn btn-outline-secondary me-2" type="submit">Найти</button>
+  <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#filterBox" aria-expanded="false" aria-controls="filterBox">Фильтры</button>
 </form>
-<form class="mb-3" method="get">
+<div class="collapse mb-3" id="filterBox">
+<form class="row g-2" method="get">
   <label class="me-2">Категория
     <select class="form-select" name="category" onchange="this.form.submit()">
       <option value="">Все</option>
@@ -40,6 +42,7 @@
     </select>
   </label>
 </form>
+</div>
 <div class="card shadow-sm">
 <div class="table-responsive">
 <table class="table table-bordered table-striped table-hover mb-0">
