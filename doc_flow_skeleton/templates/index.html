@@ -9,7 +9,6 @@
 </div>
 <form class="d-flex mb-3" method="get">
   {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
-  {% if tag_id %}<input type="hidden" name="tag" value="{{ tag_id }}">{% endif %}
   {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
   <input class="form-control me-2" type="search" name="q" placeholder="Поиск" value="{{ search or '' }}">
   <button class="btn btn-outline-secondary me-2" type="submit">Найти</button>
@@ -22,14 +21,6 @@
       <option value="">Все</option>
       {% for c in categories %}
       <option value="{{ c }}" {% if category==c %}selected{% endif %}>{{ c }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  <label class="me-2">Тег
-    <select class="form-select" name="tag" onchange="this.form.submit()">
-      <option value="">Все</option>
-      {% for t in tags %}
-      <option value="{{ t.id }}" {% if tag_id and tag_id|int==t.id %}selected{% endif %}>{{ t.name }}</option>
       {% endfor %}
     </select>
   </label>
@@ -51,7 +42,6 @@
       <th>ID</th>
       <th>Категория</th>
       <th>Организация</th>
-      <th>Теги</th>
       <th>Файл</th>
       <th>Статус</th>
       <th>Дата создания</th>
@@ -64,11 +54,6 @@
       <td><a href="{{ url_for('docflow.view_document_page', doc_id=doc.id) }}">{{ doc.id }}</a></td>
       <td>{{ doc.category }}</td>
       <td>{{ doc.organization.name if doc.organization_id and doc.organization }}</td>
-      <td>
-        {% for t in doc.tags %}
-        <span class="badge bg-secondary">{{ t.name }}</span>
-        {% endfor %}
-      </td>
       <td>
         {% if doc.file_name %}
         <a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">{{ doc.file_name }}</a>
@@ -98,7 +83,7 @@
   <ul class="pagination">
     {% if pagination.has_prev %}
     <li class="page-item">
-      <a class="page-link" href="{{ url_for('docflow.index', page=pagination.prev_num, category=category, tag=tag_id, status=status, q=search) }}">&laquo;</a>
+      <a class="page-link" href="{{ url_for('docflow.index', page=pagination.prev_num, category=category, status=status, q=search) }}">&laquo;</a>
     </li>
     {% else %}
     <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
@@ -108,7 +93,7 @@
         {% if p == pagination.page %}
         <li class="page-item active"><span class="page-link">{{ p }}</span></li>
         {% else %}
-        <li class="page-item"><a class="page-link" href="{{ url_for('docflow.index', page=p, category=category, tag=tag_id, status=status, q=search) }}">{{ p }}</a></li>
+        <li class="page-item"><a class="page-link" href="{{ url_for('docflow.index', page=p, category=category, status=status, q=search) }}">{{ p }}</a></li>
         {% endif %}
       {% else %}
         <li class="page-item disabled"><span class="page-link">…</span></li>
@@ -116,7 +101,7 @@
     {% endfor %}
     {% if pagination.has_next %}
     <li class="page-item">
-      <a class="page-link" href="{{ url_for('docflow.index', page=pagination.next_num, category=category, tag=tag_id, status=status, q=search) }}">&raquo;</a>
+      <a class="page-link" href="{{ url_for('docflow.index', page=pagination.next_num, category=category, status=status, q=search) }}">&raquo;</a>
     </li>
     {% else %}
     <li class="page-item disabled"><span class="page-link">&raquo;</span></li>

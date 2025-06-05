@@ -190,24 +190,7 @@ class Contract(db.Model):
     company = db.relationship("Organization")
 
 
-class DocumentTag(db.Model):
-    """Связь документа и тега."""
 
-    id = db.Column(db.Integer, primary_key=True)
-    document_id = db.Column(db.String, db.ForeignKey("document.id"), nullable=False)
-    tag_id = db.Column(db.Integer, db.ForeignKey("tag.id"), nullable=False)
-
-
-class Tag(db.Model):
-    """Тег для группировки документов."""
-
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(120), unique=True, nullable=False)
-    documents = db.relationship(
-        "Document",
-        secondary="document_tag",
-        backref=db.backref("tags", lazy="dynamic"),
-    )
 
 
 class Template(db.Model):
