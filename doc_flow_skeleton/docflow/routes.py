@@ -610,8 +610,10 @@ def login():
 @bp.route('/logout')
 @login_required
 def logout():
+    """Выйти из системы и вернуть на страницу входа."""
     logout_user()
-    return redirect(url_for('docflow.index'))
+    flash('Вы вышли из системы', 'info')
+    return redirect(url_for('docflow.login'))
 
 
 @bp.route('/profile', methods=['GET', 'POST'])

@@ -14,5 +14,5 @@
 <tr><th>Файл</th><td>{% if doc.file_name %}<a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">файл</a>{% endif %}</td></tr>
 </table>
 <a class="btn btn-outline-primary" href="{{ url_for('docflow.contract_edit_page', contract_id=contract.id) }}">Редактировать</a>
-<a class="btn btn-link" href="{{ url_for('docflow.contracts_page') }}">Назад</a>
+<button class="btn btn-secondary ms-2" type="button" onclick="history.back()">Отмена</button>
 {% endblock %}
