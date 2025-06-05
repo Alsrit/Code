@@ -2,9 +2,17 @@
 {% block content %}
 <h1>Меню</h1>
 <div class="list-group">
-  <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.contracts_page') }}?status=review">Договоры на согласовании</a>
-  <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.approvals_page') }}">Требующие моего согласования</a>
-  <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.contracts_page') }}?status=approved">Согласованные договоры</a>
-  <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.contracts_page') }}">Все договоры</a>
+  <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.contracts_page') }}?status=review">
+    <i class="bi bi-hourglass-split me-2"></i>Договоры на согласовании
+  </a>
+  <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.approvals_page') }}">
+    <i class="bi bi-check2-square me-2"></i>Требующие моего согласования
+  </a>
+  <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.contracts_page') }}?status=approved">
+    <i class="bi bi-file-earmark-check me-2"></i>Согласованные договоры
+  </a>
+  <a class="list-group-item list-group-item-action" href="{{ url_for('docflow.contracts_page') }}">
+    <i class="bi bi-archive me-2"></i>Все договоры
+  </a>
 </div>
 {% endblock %}

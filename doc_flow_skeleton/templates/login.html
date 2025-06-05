@@ -1,10 +1,11 @@
 {% extends 'login_base.html' %}
 {% block content %}
+<h1 class="text-center mb-4">{{ site_name }}</h1>
 <div class="row justify-content-center">
   <div class="col-md-6 col-lg-4">
     <div class="card shadow-sm">
       <div class="card-body">
-        <h1 class="card-title h4 mb-4">Вход</h1>
+        <h2 class="card-title h5 mb-4">Вход</h2>
         <form method="post">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
