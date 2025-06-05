@@ -63,6 +63,13 @@
     </label>
     {% if doc.file_name %}<p class="form-text">Текущий: {{ doc.file_name }}</p>{% endif %}
   </div>
+  {% if user and user.role == 'admin' %}
+  <div class="mb-3">
+    <label class="form-label">Причина изменения
+      <input class="form-control" name="reason" required>
+    </label>
+  </div>
+  {% endif %}
   <button class="btn btn-primary" type="submit">Сохранить</button>
   <button class="btn btn-secondary ms-2" type="button" onclick="history.back()">Отмена</button>
 </form>

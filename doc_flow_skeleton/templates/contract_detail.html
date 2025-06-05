@@ -37,5 +37,11 @@
 {% endif %}
 {% endif %}
 <a class="btn btn-outline-primary" href="{{ url_for('docflow.contract_edit_page', contract_id=contract.id) }}">Редактировать</a>
+{% if doc.status != 'archived' %}
+<form method="post" action="{{ url_for('docflow.contract_archive_page', contract_id=contract.id) }}" class="d-inline ms-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-warning" type="submit">В архив</button>
+</form>
+{% endif %}
 <button class="btn btn-secondary ms-2" type="button" onclick="history.back()">Отмена</button>
 {% endblock %}

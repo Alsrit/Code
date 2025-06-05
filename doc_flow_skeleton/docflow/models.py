@@ -93,6 +93,7 @@ class DocumentEvent(db.Model):
     document_id = db.Column(db.String, db.ForeignKey("document.id"), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"))
     action = db.Column(db.String)
+    reason = db.Column(db.String)
     timestamp = db.Column(db.String)
 
 
@@ -111,11 +112,12 @@ def record_version(doc: Document):
     db.session.add(ver)
 
 
-def record_event(doc_id: str, user_id: int | None, action: str):
+def record_event(doc_id: str, user_id: int | None, action: str, reason: str | None = None):
     ev = DocumentEvent(
         document_id=doc_id,
         user_id=user_id,
         action=action,
+        reason=reason,
         timestamp=datetime.utcnow().isoformat(),
     )
     db.session.add(ev)

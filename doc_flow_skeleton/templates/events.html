@@ -1,6 +1,22 @@
 {% extends 'base.html' %}
 {% block content %}
 <h1>Журнал событий</h1>
+<form method="get" class="row g-3 mb-3">
+  <div class="col-auto">
+    <select class="form-select" name="action" onchange="this.form.submit()">
+      <option value="">Все действия</option>
+      {% for a in actions %}
+      <option value="{{ a }}" {% if a == action_filter %}selected{% endif %}>{{ a }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <input class="form-control" name="document" placeholder="Документ" value="{{ doc_filter or '' }}" />
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-secondary" type="submit">Фильтровать</button>
+  </div>
+</form>
 <table class="table table-bordered table-striped table-hover bg-white">
   <thead>
     <tr>
@@ -8,6 +24,7 @@
       <th>Документ</th>
       <th>Пользователь</th>
       <th>Действие</th>
+      <th>Причина</th>
       <th>Время</th>
     </tr>
   </thead>
@@ -18,6 +35,7 @@
       <td>{{ ev.document_id }}</td>
       <td>{{ username or '-' }}</td>
       <td>{{ ev.action }}</td>
+      <td>{{ ev.reason or '-' }}</td>
       <td>{{ ev.timestamp }}</td>
     </tr>
     {% endfor %}

@@ -1,9 +1,14 @@
 {% extends 'base.html' %}
 {% block content %}
-<h1>Договоры</h1>
-<div class="mb-3">
-  <a class="btn btn-primary" href="{{ url_for('docflow.contract_create_page') }}">Новый договор</a>
-</div>
+<h1>{% if archived %}Архив договоров{% else %}Договоры{% endif %}</h1>
+  <div class="mb-3">
+    {% if not archived %}
+    <a class="btn btn-primary" href="{{ url_for('docflow.contract_create_page') }}">Новый договор</a>
+    <a class="btn btn-outline-secondary ms-2" href="{{ url_for('docflow.contracts_archive_page') }}">Архив</a>
+    {% else %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('docflow.contracts_page') }}">К списку</a>
+    {% endif %}
+  </div>
 <table class="table table-bordered table-striped table-hover bg-white">
   <thead>
     <tr>
@@ -29,6 +34,9 @@
         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('docflow.contract_edit_page', contract_id=c.id) }}" title="Редактировать"><i class="bi bi-pencil"></i></a>
         <form action="{{ url_for('docflow.contract_delete_page', contract_id=c.id) }}" method="post" class="d-inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if user.role == 'admin' %}
+          <input class="form-control form-control-sm" name="reason" placeholder="Причина" required>
+          {% endif %}
           <button class="btn btn-sm btn-outline-danger" type="submit" title="Удалить"><i class="bi bi-trash"></i></button>
         </form>
       </td>

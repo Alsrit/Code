@@ -409,8 +409,9 @@ def edit_document_page(doc_id):
             for t_id in tag_ids:
                 if Tag.query.get(t_id):
                     db.session.add(DocumentTag(document_id=doc.id, tag_id=t_id))
+        reason = request.form.get('reason') if current_user.role == 'admin' else None
         record_version(doc)
-        record_event(doc.id, current_user.id, 'update')
+        record_event(doc.id, current_user.id, 'update', reason)
         db.session.commit()
         notify('Обновлён документ', f'Документ {doc.id} изменён')
         return redirect(url_for('docflow.index'))
@@ -425,8 +426,9 @@ def edit_document_page(doc_id):
 def delete_document_page(doc_id):
     doc = Document.query.get(doc_id)
     if doc is not None:
+        reason = request.form.get('reason') if current_user.role == 'admin' else None
         record_version(doc)
-        record_event(doc_id, current_user.id, 'delete')
+        record_event(doc_id, current_user.id, 'delete', reason)
         if doc.file_name:
             remove_file(doc.file_name)
         db.session.delete(doc)
@@ -514,8 +516,9 @@ def update_document(doc_id):
     if content is not None:
         doc.content = content
     doc.updated_at = datetime.utcnow().isoformat()
+    reason = data.get('reason') if current_user.role == 'admin' else None
     record_version(doc)
-    record_event(doc_id, current_user.id, 'update')
+    record_event(doc_id, current_user.id, 'update', reason)
     db.session.commit()
     notify('Обновлён документ', f'Документ {doc_id} изменён')
     return jsonify({'status': 'updated', 'id': doc_id})
@@ -527,8 +530,9 @@ def delete_document(doc_id):
     doc = Document.query.get(doc_id)
     if doc is None:
         return jsonify({'error': 'не найдено'}), 404
+    reason = request.json.get('reason') if request.is_json and current_user.role == 'admin' else None
     record_version(doc)
-    record_event(doc_id, current_user.id, 'delete')
+    record_event(doc_id, current_user.id, 'delete', reason)
     if doc.file_name:
         remove_file(doc.file_name)
     db.session.delete(doc)
@@ -985,15 +989,21 @@ def events_page():
     """Журнал действий над документами."""
     if current_user.role != 'admin':
         abort(403)
-    events = (
-        db.session.query(DocumentEvent, User.username)
-        .outerjoin(User, User.id == DocumentEvent.user_id)
-        .order_by(DocumentEvent.id.desc())
-        .all()
-    )
+    action_filter = request.args.get('action')
+    doc_filter = request.args.get('document')
+    query = db.session.query(DocumentEvent, User.username).outerjoin(User, User.id == DocumentEvent.user_id)
+    if action_filter:
+        query = query.filter(DocumentEvent.action == action_filter)
+    if doc_filter:
+        query = query.filter(DocumentEvent.document_id == doc_filter)
+    events = query.order_by(DocumentEvent.id.desc()).all()
+    actions = [row[0] for row in db.session.query(DocumentEvent.action).distinct()]
     return render_template(
         'events.html',
         events=events,
+        actions=actions,
+        action_filter=action_filter,
+        doc_filter=doc_filter,
         categories=CATEGORIES,
         user=current_user,
     )
@@ -1012,6 +1022,26 @@ def contracts_page():
     return render_template(
         'contracts.html',
         contracts=contracts,
+        archived=False,
+        categories=CATEGORIES,
+        user=current_user,
+    )
+
+@bp.route('/contracts/archive')
+@login_required
+def contracts_archive_page():
+    """Архивные договоры."""
+    contracts = (
+        db.session.query(Contract, Document, Organization)
+        .join(Document, Contract.document_id == Document.id)
+        .filter(Document.status == 'archived')
+        .outerjoin(Organization, Organization.id == Contract.company_id)
+        .all()
+    )
+    return render_template(
+        'contracts.html',
+        contracts=contracts,
+        archived=True,
         categories=CATEGORIES,
         user=current_user,
     )
@@ -1127,6 +1157,22 @@ def contract_submit_page(contract_id):
         notify('Договор отправлен', f'Договор {doc.id} передан на согласование')
     return redirect(url_for('docflow.contract_detail_page', contract_id=contract_id))
 
+@bp.route('/contracts/<int:contract_id>/archive', methods=['POST'])
+@role_required('editor', 'admin')
+def contract_archive_page(contract_id):
+    """Переместить договор в архив."""
+    contract = Contract.query.get(contract_id)
+    if not contract:
+        abort(404)
+    doc = Document.query.get(contract.document_id)
+    if doc and doc.status != 'archived':
+        doc.status = 'archived'
+        record_version(doc)
+        record_event(doc.id, current_user.id, 'archive contract')
+        db.session.commit()
+        notify('Архивирование договора', f'Договор {doc.id} перемещён в архив')
+    return redirect(url_for('docflow.contract_detail_page', contract_id=contract_id))
+
 
 @bp.route('/contracts/<int:contract_id>/edit', methods=['GET', 'POST'])
 @role_required('editor', 'admin')
@@ -1175,8 +1221,9 @@ def contract_edit_page(contract_id):
         doc.route_id = route_id
         doc.updated_at = datetime.utcnow().isoformat()
         contract.document_id = doc.id
+        reason = request.form.get('reason') if current_user.role == 'admin' else None
         record_version(doc)
-        record_event(doc.id, current_user.id, 'update contract')
+        record_event(doc.id, current_user.id, 'update contract', reason)
         db.session.commit()
         notify('Обновлён договор', f'Договор {doc.id} изменён')
         return redirect(url_for('docflow.contracts_page'))
@@ -1197,7 +1244,8 @@ def contract_delete_page(contract_id):
     contract = Contract.query.get(contract_id)
     if contract:
         doc = Document.query.get(contract.document_id)
-        record_event(contract.document_id, current_user.id, 'delete contract')
+        reason = request.form.get('reason') if current_user.role == 'admin' else None
+        record_event(contract.document_id, current_user.id, 'delete contract', reason)
         if doc:
             if doc.file_name:
                 remove_file(doc.file_name)

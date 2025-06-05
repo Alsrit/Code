@@ -81,6 +81,9 @@
         <a class="btn btn-sm btn-outline-primary" href="{{ url_for('docflow.edit_document_page', doc_id=doc.id) }}" title="Редактировать"><i class="bi bi-pencil"></i></a>
         <form action="{{ url_for('docflow.delete_document_page', doc_id=doc.id) }}" method="post" class="d-inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if user.role == 'admin' %}
+          <input class="form-control form-control-sm" name="reason" placeholder="Причина" required>
+          {% endif %}
           <button class="btn btn-sm btn-outline-danger" type="submit" title="Удалить"><i class="bi bi-trash"></i></button>
         </form>
       </td>
