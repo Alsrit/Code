@@ -71,6 +71,14 @@ def create_app():
         """Передаём функцию генерации CSRF-токена в шаблоны."""
         return dict(csrf_token=generate_csrf)
 
+    @app.context_processor
+    def inject_user():
+        """Добавляем текущего пользователя в шаблоны."""
+        from flask_login import current_user
+
+        user = current_user if current_user.is_authenticated else None
+        return dict(user=user)
+
     from . import models, routes
 
     with app.app_context():
