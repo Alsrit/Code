@@ -86,8 +86,8 @@ def role_required(*roles):
 bp.add_app_template_filter(status_label, name="status_label")
 bp.add_app_template_filter(role_label, name="role_label")
 
-# Разрешённые расширения файлов
-ALLOWED_EXTENSIONS = {"txt", "pdf", "doc", "docx", "png", "jpg", "jpeg"}
+# Разрешённое расширение файлов
+ALLOWED_EXTENSIONS = {"pdf"}
 
 
 def allowed_file(filename: str) -> bool:

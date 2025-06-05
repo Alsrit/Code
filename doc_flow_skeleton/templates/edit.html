@@ -48,7 +48,7 @@
   </div>
   <div class="mb-3">
     <label class="form-label">Файл
-      <input class="form-control" type="file" name="file">
+      <input class="form-control" type="file" name="file" accept=".pdf">
     </label>
     {% if doc.file_name %}
     <p>Текущий: <a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">{{ doc.file_name }}</a></p>
