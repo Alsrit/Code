@@ -57,6 +57,8 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String, default="viewer")
     email = db.Column(db.String(120))
     notify = db.Column(db.Boolean, default=False)
+    person_id = db.Column(db.Integer, db.ForeignKey("person.id"))
+    person = db.relationship("Person", backref=db.backref("user", uselist=False))
 
     def set_password(self, password: str) -> None:
         """Установить пароль, сохранив его хеш."""

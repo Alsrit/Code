@@ -12,11 +12,17 @@
       <option value="editor">Редактор</option>
       <option value="admin">Администратор</option>
     </select></div>
+    <div class="col"><select class="form-select" name="person_id">
+      <option value="">Без привязки</option>
+      {% for p in persons %}
+      <option value="{{ p.id }}">{{ p.name }}</option>
+      {% endfor %}
+    </select></div>
     <div class="col-auto"><button class="btn btn-primary" type="submit">Добавить</button></div>
   </div>
 </form>
 <table class="table table-bordered table-striped table-hover bg-white">
-  <thead><tr><th>ID</th><th>Имя</th><th>Email</th><th>Роль</th><th></th></tr></thead>
+  <thead><tr><th>ID</th><th>Имя</th><th>Email</th><th>Роль</th><th>Персона</th><th></th></tr></thead>
   <tbody>
   {% for u in users %}
   <tr>
@@ -24,6 +30,7 @@
     <td>{{ u.username }}</td>
     <td>{{ u.email or '' }}</td>
     <td>{{ u.role|role_label }}</td>
+    <td>{{ u.person.name if u.person else '' }}</td>
     <td>
       <a class="btn btn-sm btn-secondary" href="{{ url_for('docflow.edit_user_page', user_id=u.id) }}">Изменить</a>
       <form action="{{ url_for('docflow.delete_user_page', user_id=u.id) }}" method="post" class="d-inline">

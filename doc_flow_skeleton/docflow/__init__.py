@@ -69,6 +69,16 @@ def create_app():
     login_manager.login_message = "Пожалуйста, войдите для доступа к странице"
     mail.init_app(app)
 
+    @app.template_filter('format_steps')
+    def format_steps_filter(raw: str) -> str:
+        """Красиво отобразить шаги маршрута."""
+        from .routes import parse_steps
+
+        parts = []
+        for role, text in parse_steps(raw or ''):
+            parts.append(f"{role + ': ' if role else ''}{text}")
+        return '; '.join(parts)
+
     @app.context_processor
     def inject_csrf_token():
         """Передаём функцию генерации CSRF-токена в шаблоны."""

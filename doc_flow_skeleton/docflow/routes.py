@@ -684,14 +684,18 @@ def admin_page():
         password = request.form.get('password')
         email = request.form.get('email')
         role = request.form.get('role', 'viewer')
+        person_id = request.form.get('person_id')
         if username and password and not User.query.filter_by(username=username).first():
             user = User(username=username, role=role, email=email)
+            if person_id:
+                user.person_id = int(person_id)
             user.set_password(password)
             db.session.add(user)
             db.session.commit()
             notify('Добавлен пользователь', f'Пользователь {username} создан')
     users = User.query.all()
-    return render_template('admin.html', users=users, categories=CATEGORIES)
+    persons = Person.query.all()
+    return render_template('admin.html', users=users, persons=persons, categories=CATEGORIES)
 
 
 @bp.route('/smtp', methods=['GET', 'POST'])
@@ -781,13 +785,16 @@ def edit_user_page(user_id):
     if request.method == 'POST':
         user.email = request.form.get('email') or None
         user.role = request.form.get('role', user.role)
+        person_id = request.form.get('person_id')
+        user.person_id = int(person_id) if person_id else None
         password = request.form.get('password')
         if password:
             user.set_password(password)
         db.session.commit()
         flash('Пользователь обновлён', 'success')
         return redirect(url_for('docflow.admin_page'))
-    return render_template('user_edit.html', u=user, categories=CATEGORIES)
+    persons = Person.query.all()
+    return render_template('user_edit.html', u=user, persons=persons, categories=CATEGORIES)
 
 
 @bp.route('/organizations', methods=['GET', 'POST'])

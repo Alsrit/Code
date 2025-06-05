@@ -22,6 +22,16 @@
       </select>
     </label>
   </div>
+  <div class="mb-3">
+    <label class="form-label">Персона
+      <select class="form-select" name="person_id">
+        <option value="">Без привязки</option>
+        {% for p in persons %}
+        <option value="{{ p.id }}" {% if u.person_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
   <button class="btn btn-primary" type="submit">Сохранить</button>
   <button class="btn btn-secondary ms-2" type="button" onclick="history.back()">Отмена</button>
 </form>
