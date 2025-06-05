@@ -31,6 +31,8 @@ from .models import (
     Tag,
     DocumentTag,
     Template,
+    Person,
+    PersonCompany,
     SmtpSettings,
     AppSettings,
     record_version,
@@ -922,6 +924,43 @@ def delete_template(template_id):
         db.session.delete(tmpl)
         db.session.commit()
     return redirect(url_for('docflow.templates_page'))
+
+
+@bp.route('/persons', methods=['GET', 'POST'])
+@login_required
+def persons_page():
+    """Просмотр и добавление сотрудников."""
+    if current_user.role != 'admin':
+        abort(403)
+    orgs = Organization.query.all()
+    if request.method == 'POST':
+        name = request.form.get('name')
+        login = request.form.get('login')
+        position = request.form.get('position')
+        signature = request.form.get('signature')
+        company_ids = request.form.getlist('company')
+        if name and login and not User.query.filter_by(username=login).first():
+            person = Person(name=name, login=login, position=position, signature=signature)
+            for cid in company_ids:
+                org = Organization.query.get(int(cid))
+                if org:
+                    person.companies.append(org)
+            db.session.add(person)
+            db.session.commit()
+    persons = Person.query.all()
+    return render_template('persons.html', persons=persons, orgs=orgs, categories=CATEGORIES)
+
+
+@bp.route('/persons/delete/<int:person_id>', methods=['POST'])
+@login_required
+def delete_person(person_id):
+    if current_user.role != 'admin':
+        abort(403)
+    person = Person.query.get(person_id)
+    if person:
+        db.session.delete(person)
+        db.session.commit()
+    return redirect(url_for('docflow.persons_page'))
 
 
 @bp.route('/dashboard')

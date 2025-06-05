@@ -212,3 +212,27 @@ class Template(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), unique=True, nullable=False)
     content = db.Column(db.Text, nullable=False)
+
+
+class PersonCompany(db.Model):
+    """Связь сотрудника и организации."""
+
+    __tablename__ = 'person_company'
+    person_id = db.Column(db.Integer, db.ForeignKey('person.id'), primary_key=True)
+    organization_id = db.Column(db.Integer, db.ForeignKey('organization.id'), primary_key=True)
+
+
+class Person(db.Model):
+    """Сотрудник компании."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    login = db.Column(db.String(80), unique=True)
+    position = db.Column(db.String(120))
+    signature = db.Column(db.String(120))
+    companies = db.relationship(
+        'Organization',
+        secondary='person_company',
+        backref=db.backref('persons', lazy='dynamic'),
+    )
+

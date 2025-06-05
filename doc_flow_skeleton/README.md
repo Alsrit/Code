@@ -125,6 +125,8 @@ cookie `last_user`. Пароли хранятся в базе в хеширов�
 - `POST /tags/delete/<id>` — удалить тег
 - `GET /templates` — список и добавление шаблонов (роль `admin`)
 - `POST /templates/delete/<id>` — удалить шаблон
+- `GET /persons` — список и добавление сотрудников (роль `admin`)
+- `POST /persons/delete/<id>` — удалить сотрудника
 - `GET /documents` — список документов (JSON)
 - `GET /documents.csv` — выгрузить метаданные документов в CSV
 - `GET /documents/<id>` — получить документ

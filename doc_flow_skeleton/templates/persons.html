@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Сотрудники</h1>
+<form method="post" class="mb-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-2">
+    <div class="col"><input class="form-control" name="name" placeholder="ФИО"></div>
+    <div class="col"><input class="form-control" name="login" placeholder="Логин"></div>
+    <div class="col"><input class="form-control" name="position" placeholder="Должность"></div>
+    <div class="col"><input class="form-control" name="signature" placeholder="Подпись"></div>
+    <div class="col">
+      <select class="form-select" name="company" multiple>
+        {% for org in orgs %}
+        <option value="{{ org.id }}">{{ org.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-primary" type="submit">Добавить</button></div>
+  </div>
+</form>
+<table class="table table-bordered table-striped table-hover bg-white">
+  <thead><tr><th>ID</th><th>ФИО</th><th>Логин</th><th>Должность</th><th>Организации</th><th></th></tr></thead>
+  <tbody>
+  {% for p in persons %}
+  <tr>
+    <td>{{ p.id }}</td>
+    <td>{{ p.name }}</td>
+    <td>{{ p.login }}</td>
+    <td>{{ p.position or '' }}</td>
+    <td>{{ ', '.join([o.name for o in p.companies]) }}</td>
+    <td>
+      <form action="{{ url_for('docflow.delete_person', person_id=p.id) }}" method="post" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-danger" type="submit">Удалить</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
