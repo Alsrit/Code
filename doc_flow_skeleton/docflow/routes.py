@@ -195,8 +195,6 @@ def approvals_page():
 @bp.route('/')
 def index():
     """Перенаправить на список договоров."""
-    return redirect(url_for('docflow.contracts_page'))
-
     category = request.args.get('category')
     tag_id = request.args.get('tag')
     status = request.args.get('status')

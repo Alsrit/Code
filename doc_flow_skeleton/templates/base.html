@@ -10,7 +10,7 @@
 </head>
 <body class="bg-light">
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-  <div class="container-fluid">
+  <div class="container">
   <a class="navbar-brand" href="{{ url_for('docflow.menu_page') }}">{{ site_name }}</a>
   <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Меню">
     <span class="navbar-toggler-icon"></span>
@@ -18,6 +18,7 @@
   <div class="collapse navbar-collapse" id="navbarMain">
     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.menu_page') }}">Меню</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.index') }}">Документы</a></li>
       {% if user %}
       <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.approvals_page') }}">Мои согласования</a></li>
       {% endif %}
