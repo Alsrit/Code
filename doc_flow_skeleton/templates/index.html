@@ -10,7 +10,7 @@
 <form class="d-flex mb-3" method="get">
   {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
   {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
-  <input class="form-control me-2" type="search" name="q" placeholder="Поиск" value="{{ search or '' }}">
+  <input class="form-control me-2" type="search" name="q" placeholder="Поиск документов" value="{{ search or '' }}">
   <button class="btn btn-outline-secondary me-2" type="submit">Найти</button>
   <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#filterBox" aria-expanded="false" aria-controls="filterBox">Фильтры</button>
 </form>

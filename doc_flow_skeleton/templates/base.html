@@ -17,15 +17,15 @@
   </button>
   <div class="collapse navbar-collapse" id="navbarMain">
     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.menu_page') }}">Меню</a></li>
-      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.index') }}">Документы</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.menu_page') }}"><i class="bi bi-house"></i> Меню</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.index') }}"><i class="bi bi-file-text"></i> Документы</a></li>
       {% if user %}
-      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.approvals_page') }}">Мои согласования</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.approvals_page') }}"><i class="bi bi-check-square"></i> Мои согласования</a></li>
       {% endif %}
-      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.contracts_page') }}">Договоры</a></li>
-      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.contracts_archive_page') }}">Архив</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.contracts_page') }}"><i class="bi bi-journal-text"></i> Договоры</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.contracts_archive_page') }}"><i class="bi bi-archive"></i> Архив</a></li>
       {% if user %}
-      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.dashboard_page') }}">Статистика</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('docflow.dashboard_page') }}"><i class="bi bi-graph-up"></i> Статистика</a></li>
       {% endif %}
       {% if user and user.role == 'admin' %}
       <li class="nav-item dropdown">
