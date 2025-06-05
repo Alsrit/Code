@@ -27,7 +27,7 @@
     <td>{{ p.name }}</td>
     <td>{{ p.login }}</td>
     <td>{{ p.position or '' }}</td>
-    <td>{{ ', '.join([o.name for o in p.companies]) }}</td>
+    <td>{{ p.companies | map(attribute='name') | join(', ') }}</td>
     <td>
       <form action="{{ url_for('docflow.delete_person', person_id=p.id) }}" method="post" class="d-inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
