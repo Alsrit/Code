@@ -24,6 +24,8 @@ def create_app():
     static_dir = os.path.join(os.path.dirname(__file__), "static")
     app = Flask(__name__, template_folder=template_dir, static_folder=static_dir)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-me")
+    app.config["SITE_NAME"] = os.getenv("SITE_NAME", "Документооборот")
+    app.config["BOOTSWATCH_THEME"] = os.getenv("BOOTSWATCH_THEME", "flatly")
 
     # Настройки безопасности cookie
     app.config["SESSION_COOKIE_HTTPONLY"] = True
@@ -79,6 +81,11 @@ def create_app():
 
         user = current_user if current_user.is_authenticated else None
         return dict(user=user)
+
+    @app.context_processor
+    def inject_settings():
+        """Передаём название сайта и тему в шаблоны."""
+        return dict(site_name=app.config.get("SITE_NAME"), theme=app.config.get("BOOTSWATCH_THEME"))
 
     from . import models, routes
 
