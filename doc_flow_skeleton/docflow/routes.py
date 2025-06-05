@@ -343,6 +343,10 @@ def new_document_page():
                 content = tmpl.content
                 for k, v in repl.items():
                     content = content.replace(k, v)
+        if not route_id and organization_id:
+            org = Organization.query.get(organization_id)
+            if org and org.default_route_id:
+                route_id = str(org.default_route_id)
         doc = Document(
             id=doc_id,
             content=content,
@@ -789,14 +793,24 @@ def organizations_page():
     """Просмотр и добавление организаций."""
     if current_user.role != 'admin':
         abort(403)
+    routes = ApprovalRoute.query.all()
     if request.method == 'POST':
+        org_id = request.form.get('org_id')
+        route_id = request.form.get('route') or None
         name = request.form.get('name')
-        if name and not Organization.query.filter_by(name=name).first():
-            org = Organization(name=name)
+        if org_id:
+            org = Organization.query.get(int(org_id))
+            if org:
+                org.default_route_id = int(route_id) if route_id else None
+                db.session.commit()
+        elif name and not Organization.query.filter_by(name=name).first():
+            org = Organization(name=name, default_route_id=route_id)
             db.session.add(org)
             db.session.commit()
     orgs = Organization.query.all()
-    return render_template('organizations.html', orgs=orgs, categories=CATEGORIES)
+    return render_template(
+        'organizations.html', orgs=orgs, routes=routes, categories=CATEGORIES
+    )
 
 
 @bp.route('/organizations/delete/<int:org_id>', methods=['POST'])
@@ -973,6 +987,10 @@ def contract_create_page():
         end_date = request.form.get('end_date')
         file = request.files.get('file')
         now = datetime.utcnow().isoformat()
+        if not route_id and company_id:
+            org = Organization.query.get(company_id)
+            if org and org.default_route_id:
+                route_id = str(org.default_route_id)
         doc = Document(
             id=doc_id,
             content=comment or '',
@@ -1088,6 +1106,10 @@ def contract_edit_page(contract_id):
             filename = save_uploaded(file, doc.id, company_id)
             doc.file_name = filename
             contract.file_name = filename
+        if not route_id and company_id:
+            org = Organization.query.get(company_id)
+            if org and org.default_route_id:
+                route_id = str(org.default_route_id)
         doc.organization_id = company_id
         doc.route_id = route_id
         doc.updated_at = datetime.utcnow().isoformat()

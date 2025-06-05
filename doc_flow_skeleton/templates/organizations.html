@@ -3,19 +3,42 @@
 <h1>Организации</h1>
 <form method="post" class="mb-3">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <div class="input-group">
-    <input class="form-control" name="name" placeholder="Название">
-    <button class="btn btn-primary" type="submit">Добавить</button>
+  <div class="row g-2">
+    <div class="col">
+      <input class="form-control" name="name" placeholder="Название">
+    </div>
+    <div class="col">
+      <select class="form-select" name="route">
+        <option value="">Маршрут по умолчанию</option>
+        {% for r in routes %}
+        <option value="{{ r.id }}">{{ r.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-primary" type="submit">Добавить</button>
+    </div>
   </div>
 </form>
 <table class="table table-bordered table-striped table-hover bg-white">
-  <thead><tr><th>ID</th><th>Название</th><th></th></tr></thead>
+  <thead><tr><th>ID</th><th>Название</th><th>Маршрут</th><th></th></tr></thead>
   <tbody>
   {% for org in orgs %}
   <tr>
     <td>{{ org.id }}</td>
     <td>{{ org.name }}</td>
     <td>
+      <form method="post" class="d-flex">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="org_id" value="{{ org.id }}">
+        <select class="form-select form-select-sm me-2" name="route">
+          <option value="">—</option>
+          {% for r in routes %}
+          <option value="{{ r.id }}" {% if org.default_route_id==r.id %}selected{% endif %}>{{ r.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-sm btn-success me-2" type="submit">Сохранить</button>
+      </form>
       <form action="{{ url_for('docflow.delete_organization', org_id=org.id) }}" method="post" class="d-inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-sm btn-danger" type="submit">Удалить</button>

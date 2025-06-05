@@ -137,6 +137,8 @@ class Organization(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), unique=True, nullable=False)
+    default_route_id = db.Column(db.Integer, db.ForeignKey("approval_route.id"))
+    default_route = db.relationship("ApprovalRoute")
 
     def __repr__(self) -> str:  # pragma: no cover - представление для отладки
         return f"<Org {self.name}>"
