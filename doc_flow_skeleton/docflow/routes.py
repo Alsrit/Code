@@ -62,6 +62,9 @@ ROLE_LABELS = {
     'accountant': 'Бухгалтер',
 }
 
+# Порядок ролей в маршруте согласования
+ORDERED_ROLES = ['technical', 'juridical', 'economic', 'lawyer', 'director', 'accountant']
+
 
 def status_label(value: str) -> str:
     """Возвратить русское название статуса."""
@@ -842,8 +845,11 @@ def routes_page():
         abort(403)
     if request.method == 'POST':
         name = request.form.get('name')
-        steps = request.form.get('steps', '')
+        selected = request.form.getlist('steps')
         if name and not ApprovalRoute.query.filter_by(name=name).first():
+            steps = ', '.join(
+                f"{role}:{ROLE_LABELS[role]}" for role in ORDERED_ROLES if role in selected
+            )
             route = ApprovalRoute(name=name, steps=steps)
             db.session.add(route)
             db.session.commit()
