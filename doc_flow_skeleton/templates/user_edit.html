@@ -19,6 +19,12 @@
         <option value="viewer" {% if u.role == 'viewer' %}selected{% endif %}>Читатель</option>
         <option value="editor" {% if u.role == 'editor' %}selected{% endif %}>Редактор</option>
         <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Администратор</option>
+        <option value="technical" {% if u.role == 'technical' %}selected{% endif %}>Технический отдел</option>
+        <option value="juridical" {% if u.role == 'juridical' %}selected{% endif %}>Юридический отдел</option>
+        <option value="economic" {% if u.role == 'economic' %}selected{% endif %}>Экономический отдел</option>
+        <option value="lawyer" {% if u.role == 'lawyer' %}selected{% endif %}>Юрист</option>
+        <option value="director" {% if u.role == 'director' %}selected{% endif %}>Директор</option>
+        <option value="accountant" {% if u.role == 'accountant' %}selected{% endif %}>Бухгалтер</option>
       </select>
     </label>
   </div>

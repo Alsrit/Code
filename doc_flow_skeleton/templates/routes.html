@@ -5,9 +5,10 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="row g-2">
     <div class="col"><input class="form-control" name="name" placeholder="Название"></div>
-    <div class="col"><input class="form-control" name="steps" placeholder="Шаги (через запятую)"></div>
+    <div class="col"><input class="form-control" name="steps" placeholder="Шаги, например: technical:Тех, juridical:Юр"></div>
     <div class="col-auto"><button class="btn btn-primary" type="submit">Добавить</button></div>
   </div>
+  <div class="form-text">Допустимые роли: technical, juridical, economic, lawyer, director, accountant.</div>
 </form>
 <table class="table table-bordered table-striped table-hover bg-white">
   <thead><tr><th>ID</th><th>Название</th><th>Шаги</th><th></th></tr></thead>

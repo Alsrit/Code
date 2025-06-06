@@ -121,6 +121,9 @@ cookie `last_user`. Пароли хранятся в базе в хеширов�
   видит документ на странице `/approvals`, если его роль совпадает с ролью
   текущего шага.
   В списке маршрутов шаги отображаются в более читабельном виде.
+  Допустимые роли для шагов: `technical`, `juridical`, `economic`, `lawyer`,
+  `director`, `accountant`. Пример строки маршрута:
+  `technical:Техотдел, juridical:Юродел, economic:Экономический, lawyer:Юрист, director:Директор, accountant:Бухгалтер`.
 - `GET /templates` — список и добавление шаблонов (роль `admin`)
 - `POST /templates/delete/<id>` — удалить шаблон
 - `GET /persons` — список и добавление сотрудников (роль `admin`)
