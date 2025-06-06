@@ -20,8 +20,10 @@ limiter = Limiter(key_func=get_remote_address, storage_uri="memory://")
 def create_app():
     """Фабрика приложения."""
     load_dotenv()
-    template_dir = os.path.join(os.path.dirname(__file__), "..", "templates")
-    static_dir = os.path.join(os.path.dirname(__file__), "static")
+    template_dir = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "templates")
+    )
+    static_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "static"))
     app = Flask(__name__, template_folder=template_dir, static_folder=static_dir)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "change-me")
     app.config["SITE_NAME"] = os.getenv("SITE_NAME", "Документооборот")
