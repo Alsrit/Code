@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Редактировать сотрудника {{ p.name }}</h1>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label">ФИО
+      <input class="form-control" name="name" value="{{ p.name }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Логин
+      <input class="form-control" name="login" value="{{ p.login }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Должность
+      <input class="form-control" name="position" value="{{ p.position or '' }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Подпись
+      <input class="form-control" name="signature" value="{{ p.signature or '' }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Отдел
+      <select class="form-select" name="department">
+        {% for code, label in departments %}
+        <option value="{{ code }}" {% if p.department == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Организации
+      <select class="form-select" name="company" multiple>
+        {% for org in orgs %}
+        <option value="{{ org.id }}" {% if org in p.companies %}selected{% endif %}>{{ org.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+  <button class="btn btn-secondary ms-2" type="button" onclick="history.back()">Отмена</button>
+</form>
+{% endblock %}

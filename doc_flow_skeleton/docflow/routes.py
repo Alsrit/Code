@@ -980,6 +980,36 @@ def delete_person(person_id):
     return redirect(url_for('docflow.persons_page'))
 
 
+@bp.route('/persons/edit/<int:person_id>', methods=['GET', 'POST'])
+@login_required
+def edit_person(person_id):
+    """Редактирование данных сотрудника."""
+    if current_user.role != 'admin':
+        abort(403)
+    person = Person.query.get_or_404(person_id)
+    orgs = Organization.query.all()
+    if request.method == 'POST':
+        person.name = request.form.get('name', person.name)
+        person.login = request.form.get('login', person.login)
+        person.position = request.form.get('position')
+        person.signature = request.form.get('signature')
+        person.department = request.form.get('department', 'none')
+        company_ids = request.form.getlist('company')
+        person.companies.clear()
+        for cid in company_ids:
+            org = Organization.query.get(int(cid))
+            if org:
+                person.companies.append(org)
+        db.session.commit()
+        return redirect(url_for('docflow.persons_page'))
+    return render_template(
+        'person_edit.html',
+        p=person,
+        orgs=orgs,
+        departments=DEPARTMENTS,
+    )
+
+
 @bp.route('/dashboard')
 @login_required
 def dashboard_page():
