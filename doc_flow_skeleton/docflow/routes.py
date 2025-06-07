@@ -54,7 +54,9 @@ ROLE_LABELS = {
     'viewer': 'Читатель',
     'editor': 'Редактор',
     'admin': 'Администратор',
-    'technical': 'Технический отдел',
+    'technical1': 'Технический 1',
+    'technical2': 'Технический 2',
+    'technical3': 'Технический 3',
     'juridical': 'Юридический отдел',
     'economic': 'Экономический отдел',
     'lawyer': 'Юрист',
@@ -63,7 +65,16 @@ ROLE_LABELS = {
 }
 
 # Порядок ролей в маршруте согласования
-ORDERED_ROLES = ['technical', 'juridical', 'economic', 'lawyer', 'director', 'accountant']
+ORDERED_ROLES = [
+    'technical1',
+    'technical2',
+    'technical3',
+    'juridical',
+    'economic',
+    'lawyer',
+    'director',
+    'accountant',
+]
 
 
 def status_label(value: str) -> str:
