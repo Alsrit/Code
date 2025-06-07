@@ -59,7 +59,6 @@ ROLE_LABELS = {
     'technical3': 'Технический 3',
     'juridical': 'Юридический отдел',
     'economic': 'Экономический отдел',
-    'lawyer': 'Юрист',
     'director': 'Директор',
     'accountant': 'Бухгалтер',
 }
@@ -71,7 +70,6 @@ ORDERED_ROLES = [
     'technical3',
     'juridical',
     'economic',
-    'lawyer',
     'director',
     'accountant',
 ]
