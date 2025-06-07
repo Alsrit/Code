@@ -81,6 +81,12 @@ def create_app():
             parts.append(f"{role + ': ' if role else ''}{text}")
         return '; '.join(parts)
 
+    @app.template_filter('department_label')
+    def department_label_filter(value: str) -> str:
+        from .routes import department_label
+
+        return department_label(value)
+
     @app.context_processor
     def inject_csrf_token():
         """Передаём функцию генерации CSRF-токена в шаблоны."""

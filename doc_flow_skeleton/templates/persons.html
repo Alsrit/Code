@@ -9,6 +9,13 @@
     <div class="col"><input class="form-control" name="position" placeholder="Должность"></div>
     <div class="col"><input class="form-control" name="signature" placeholder="Подпись"></div>
     <div class="col">
+      <select class="form-select" name="department">
+        {% for code, label in departments %}
+        <option value="{{ code }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col">
       <select class="form-select" name="company" multiple>
         {% for org in orgs %}
         <option value="{{ org.id }}">{{ org.name }}</option>
@@ -19,15 +26,17 @@
   </div>
 </form>
 <table class="table table-bordered table-striped table-hover bg-white">
-  <thead><tr><th>ID</th><th>ФИО</th><th>Логин</th><th>Должность</th><th>Организации</th><th></th></tr></thead>
+  <thead><tr><th>ID</th><th>ФИО</th><th>Логин</th><th>Отдел</th><th>Должность</th><th>Организации</th><th>Пользователь</th><th></th></tr></thead>
   <tbody>
   {% for p in persons %}
   <tr>
     <td>{{ p.id }}</td>
     <td>{{ p.name }}</td>
     <td>{{ p.login }}</td>
+    <td>{{ p.department | department_label }}</td>
     <td>{{ p.position or '' }}</td>
     <td>{{ p.companies | map(attribute='name') | join(', ') }}</td>
+    <td>{{ p.user.username if p.user else '' }}</td>
     <td>
       <form action="{{ url_for('docflow.delete_person', person_id=p.id) }}" method="post" class="d-inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

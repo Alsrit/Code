@@ -217,6 +217,7 @@ class Person(db.Model):
     login = db.Column(db.String(80), unique=True)
     position = db.Column(db.String(120))
     signature = db.Column(db.String(120))
+    department = db.Column(db.String(20), default="none")
     companies = db.relationship(
         'Organization',
         secondary='person_company',

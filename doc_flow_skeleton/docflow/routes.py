@@ -76,6 +76,23 @@ ORDERED_ROLES = [
     'accountant',
 ]
 
+# Справочник отделов для сотрудников
+DEPARTMENTS = [
+    ('none', 'Без статуса'),
+    ('juridical', 'Юридический'),
+    ('technical1', 'Технический 1'),
+    ('technical2', 'Технический 2'),
+    ('technical3', 'Технический 3'),
+    ('economic', 'Экономический'),
+    ('chief', 'Начальник подразделения'),
+]
+
+def department_label(value: str) -> str:
+    for code, label in DEPARTMENTS:
+        if code == value:
+            return label
+    return value
+
 
 def status_label(value: str) -> str:
     """Возвратить русское название статуса."""
@@ -925,9 +942,16 @@ def persons_page():
         login = request.form.get('login')
         position = request.form.get('position')
         signature = request.form.get('signature')
+        department = request.form.get('department', 'none')
         company_ids = request.form.getlist('company')
         if name and login and not User.query.filter_by(username=login).first():
-            person = Person(name=name, login=login, position=position, signature=signature)
+            person = Person(
+                name=name,
+                login=login,
+                position=position,
+                signature=signature,
+                department=department,
+            )
             for cid in company_ids:
                 org = Organization.query.get(int(cid))
                 if org:
@@ -935,7 +959,13 @@ def persons_page():
             db.session.add(person)
             db.session.commit()
     persons = Person.query.all()
-    return render_template('persons.html', persons=persons, orgs=orgs, categories=CATEGORIES)
+    return render_template(
+        'persons.html',
+        persons=persons,
+        orgs=orgs,
+        categories=CATEGORIES,
+        departments=DEPARTMENTS,
+    )
 
 
 @bp.route('/persons/delete/<int:person_id>', methods=['POST'])
