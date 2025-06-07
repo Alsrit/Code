@@ -9,9 +9,23 @@
     </label>
   </div>
   <div class="mb-3">
+    <label class="form-label">Имя
+      <input class="form-control" name="first_name" value="{{ u.first_name or '' }}">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Фамилия
+      <input class="form-control" name="last_name" value="{{ u.last_name or '' }}">
+    </label>
+  </div>
+  <div class="mb-3">
     <label class="form-label">Пароль
       <input class="form-control" type="password" name="password" placeholder="Не менять">
     </label>
+  </div>
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" name="is_active" id="is_active" {% if u.is_active %}checked{% endif %}>
+    <label class="form-check-label" for="is_active">Активный</label>
   </div>
   <div class="mb-3">
     <label class="form-label">Роль

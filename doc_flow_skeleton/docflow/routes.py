@@ -663,6 +663,8 @@ def login():
         site_key = current_app.config.get('RECAPTCHA_PUBLIC_KEY')
         return render_template('login.html', site_key=site_key, error='Неверные данные')
     login_user(user, remember=bool(data.get('remember')))
+    user.last_login = datetime.utcnow().isoformat()
+    db.session.commit()
     if request.is_json:
         return jsonify({'status': 'logged_in'})
     resp = redirect(url_for('docflow.menu_page'))
@@ -700,10 +702,20 @@ def admin_page():
         username = request.form.get('username')
         password = request.form.get('password')
         email = request.form.get('email')
+        first_name = request.form.get('first_name')
+        last_name = request.form.get('last_name')
         role = request.form.get('role', 'viewer')
         person_id = request.form.get('person_id')
+        is_active = bool(request.form.get('is_active'))
         if username and password and not User.query.filter_by(username=username).first():
-            user = User(username=username, role=role, email=email)
+            user = User(
+                username=username,
+                role=role,
+                email=email,
+                first_name=first_name,
+                last_name=last_name,
+                is_active=is_active,
+            )
             if person_id:
                 user.person_id = int(person_id)
             user.set_password(password)
@@ -801,6 +813,9 @@ def edit_user_page(user_id):
     user = User.query.get_or_404(user_id)
     if request.method == 'POST':
         user.email = request.form.get('email') or None
+        user.first_name = request.form.get('first_name') or None
+        user.last_name = request.form.get('last_name') or None
+        user.is_active = bool(request.form.get('is_active'))
         user.role = request.form.get('role', user.role)
         person_id = request.form.get('person_id')
         user.person_id = int(person_id) if person_id else None

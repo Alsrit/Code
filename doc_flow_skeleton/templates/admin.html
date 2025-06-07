@@ -7,6 +7,9 @@
     <div class="col"><input class="form-control" name="username" placeholder="Имя пользователя"></div>
     <div class="col"><input class="form-control" name="password" placeholder="Пароль"></div>
     <div class="col"><input class="form-control" name="email" placeholder="Email"></div>
+    <div class="col"><input class="form-control" name="first_name" placeholder="Имя"></div>
+    <div class="col"><input class="form-control" name="last_name" placeholder="Фамилия"></div>
+    <div class="col form-check"><input class="form-check-input" type="checkbox" name="is_active" id="add_active" checked><label class="form-check-label" for="add_active">Активный</label></div>
     <div class="col"><select class="form-select" name="role">
       <option value="viewer">Читатель</option>
       <option value="editor">Редактор</option>
@@ -22,12 +25,14 @@
   </div>
 </form>
 <table class="table table-bordered table-striped table-hover bg-white">
-  <thead><tr><th>ID</th><th>Имя</th><th>Email</th><th>Роль</th><th>Персона</th><th></th></tr></thead>
+  <thead><tr><th>ID</th><th>Логин</th><th>Имя</th><th>Фамилия</th><th>Email</th><th>Роль</th><th>Персона</th><th></th></tr></thead>
   <tbody>
   {% for u in users %}
   <tr>
     <td>{{ u.id }}</td>
     <td>{{ u.username }}</td>
+    <td>{{ u.first_name or '' }}</td>
+    <td>{{ u.last_name or '' }}</td>
     <td>{{ u.email or '' }}</td>
     <td>{{ u.role|role_label }}</td>
     <td>{{ u.person.name if u.person else '' }}</td>
