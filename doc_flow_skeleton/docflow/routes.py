@@ -212,7 +212,9 @@ def approvals_page():
 
 @bp.route('/')
 def index():
-    """Перенаправить на список договоров."""
+    """Показать список документов или перенаправить на вход."""
+    if not current_user.is_authenticated:
+        return redirect(url_for('docflow.login'))
     category = request.args.get('category')
     status = request.args.get('status')
     search = request.args.get('q')
