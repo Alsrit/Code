@@ -1,4 +1,5 @@
 import os
+import uuid
 from flask import (
     Blueprint,
     request,
@@ -352,6 +353,8 @@ def next_step(doc_id):
 def new_document_page():
     if request.method == 'POST':
         doc_id = request.form.get('id')
+        if not doc_id:
+            doc_id = str(uuid.uuid4())
         content = request.form.get('content', '')
         category = request.form.get('category', 'Общий')
         organization_id = request.form.get('organization')
@@ -359,8 +362,6 @@ def new_document_page():
         template_id = request.form.get('template')
         route_id = request.form.get('route')
         file = request.files.get('file')
-        if not doc_id:
-            return 'Не указан ID', 400
         now = datetime.utcnow().isoformat()
         if template_id:
             tmpl = Template.query.get(template_id)
@@ -1122,6 +1123,8 @@ def contract_create_page():
     """Создание нового договора."""
     if request.method == 'POST':
         doc_id = request.form.get('id')
+        if not doc_id:
+            doc_id = str(uuid.uuid4())
         company_id = request.form.get('company')
         org = Organization.query.get(company_id) if company_id else None
         route_id = str(org.default_route_id) if org and org.default_route_id else None
