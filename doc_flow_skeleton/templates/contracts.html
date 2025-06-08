@@ -9,6 +9,10 @@
     <a class="btn btn-outline-secondary" href="{{ url_for('docflow.contracts_page') }}">К списку</a>
     {% endif %}
   </div>
+  <form class="d-flex mb-3" method="get">
+    <input class="form-control me-2" type="search" name="q" placeholder="Поиск" value="{{ search or '' }}">
+    <button class="btn btn-outline-secondary" type="submit">Найти</button>
+  </form>
 <table class="table table-bordered table-striped table-hover bg-white">
   <thead>
     <tr>

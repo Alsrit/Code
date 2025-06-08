@@ -230,3 +230,26 @@ class Person(db.Model):
         backref=db.backref('persons', lazy='dynamic'),
     )
 
+
+class Addendum(db.Model):
+    """Дополнительное соглашение к договору."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    contract_id = db.Column(db.Integer, db.ForeignKey('contract.id'))
+    number = db.Column(db.String)
+    signed_date = db.Column(db.String)
+    comment = db.Column(db.Text)
+    file_name = db.Column(db.String)
+    contract = db.relationship('Contract', backref=db.backref('addendums', cascade='all, delete-orphan'))
+
+
+class Termination(db.Model):
+    """Расторжение договора."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    contract_id = db.Column(db.Integer, db.ForeignKey('contract.id'))
+    date = db.Column(db.String)
+    reason = db.Column(db.Text)
+    file_name = db.Column(db.String)
+    contract = db.relationship('Contract', backref=db.backref('terminations', cascade='all, delete-orphan'))
+

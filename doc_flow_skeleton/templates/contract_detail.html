@@ -13,6 +13,28 @@
 <tr><th>Действует по</th><td>{{ contract.end_date }}</td></tr>
 <tr><th>Файл</th><td>{% if doc.file_name %}<a href="{{ url_for('docflow.download_file', filename=doc.file_name) }}">файл</a>{% endif %}</td></tr>
 </table>
+{% if addendums %}
+<h2>Дополнительные соглашения</h2>
+<ul>
+  {% for a in addendums %}
+  <li>
+    {{ a.number }} {{ a.signed_date }}
+    {% if a.file_name %}<a href="{{ url_for('docflow.download_file', filename=a.file_name) }}">файл</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if terminations %}
+<h2>Расторжения</h2>
+<ul>
+  {% for t in terminations %}
+  <li>
+    {{ t.date }} {{ t.reason }}
+    {% if t.file_name %}<a href="{{ url_for('docflow.download_file', filename=t.file_name) }}">файл</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
 {% if steps %}
 <h2>Маршрут</h2>
 <ol>
@@ -37,6 +59,8 @@
 {% endif %}
 {% endif %}
 <a class="btn btn-outline-primary" href="{{ url_for('docflow.contract_edit_page', contract_id=contract.id) }}">Редактировать</a>
+<a class="btn btn-outline-success ms-2" href="{{ url_for('docflow.contract_addendum_create', contract_id=contract.id) }}">Доп. соглашение</a>
+<a class="btn btn-outline-danger ms-2" href="{{ url_for('docflow.contract_termination_create', contract_id=contract.id) }}">Расторжение</a>
 {% if doc.status != 'archived' %}
 <form method="post" action="{{ url_for('docflow.contract_archive_page', contract_id=contract.id) }}" class="d-inline ms-2">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

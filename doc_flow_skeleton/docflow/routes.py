@@ -28,6 +28,8 @@ from .models import (
     Comment,
     ApprovalRoute,
     Contract,
+    Addendum,
+    Termination,
     Template,
     Person,
     PersonCompany,
@@ -1070,37 +1072,47 @@ def events_page():
 @login_required
 def contracts_page():
     """Список всех договоров."""
-    contracts = (
+    search = request.args.get('q')
+    query = (
         db.session.query(Contract, Document, Organization)
         .join(Document, Contract.document_id == Document.id)
         .outerjoin(Organization, Organization.id == Contract.company_id)
-        .all()
     )
+    if search:
+        pattern = f"%{search}%"
+        query = query.filter(or_(Contract.number.like(pattern), Contract.counterparty.like(pattern), Document.id.like(pattern)))
+    contracts = query.all()
     return render_template(
         'contracts.html',
         contracts=contracts,
         archived=False,
         categories=CATEGORIES,
         user=current_user,
+        search=search,
     )
 
 @bp.route('/contracts/archive')
 @login_required
 def contracts_archive_page():
     """Архивные договоры."""
-    contracts = (
+    search = request.args.get('q')
+    query = (
         db.session.query(Contract, Document, Organization)
         .join(Document, Contract.document_id == Document.id)
         .filter(Document.status == 'archived')
         .outerjoin(Organization, Organization.id == Contract.company_id)
-        .all()
     )
+    if search:
+        pattern = f"%{search}%"
+        query = query.filter(or_(Contract.number.like(pattern), Contract.counterparty.like(pattern), Document.id.like(pattern)))
+    contracts = query.all()
     return render_template(
         'contracts.html',
         contracts=contracts,
         archived=True,
         categories=CATEGORIES,
         user=current_user,
+        search=search,
     )
 
 
@@ -1186,10 +1198,14 @@ def contract_detail_page(contract_id):
         abort(404)
     doc = Document.query.get(contract.document_id)
     steps = parse_steps(doc.route.steps) if doc and doc.route else []
+    addendums = Addendum.query.filter_by(contract_id=contract_id).all()
+    terminations = Termination.query.filter_by(contract_id=contract_id).all()
     return render_template(
         'contract_detail.html',
         contract=contract,
         doc=doc,
+        addendums=addendums,
+        terminations=terminations,
         steps=steps,
         categories=CATEGORIES,
         user=current_user,
@@ -1293,6 +1309,70 @@ def contract_edit_page(contract_id):
         categories=CATEGORIES,
         user=current_user,
     )
+
+
+@bp.route('/contracts/<int:contract_id>/addendum/new', methods=['GET', 'POST'])
+@role_required('editor', 'admin')
+def contract_addendum_create(contract_id):
+    """Создать дополнительное соглашение."""
+    contract = Contract.query.get(contract_id)
+    if not contract:
+        abort(404)
+    if request.method == 'POST':
+        number = request.form.get('number')
+        signed_date = request.form.get('signed_date')
+        comment = request.form.get('comment')
+        file = request.files.get('file')
+        filename = None
+        if file and file.filename:
+            if not allowed_file(file.filename):
+                flash('Недопустимый тип файла', 'danger')
+                return redirect(request.referrer or url_for('docflow.contract_detail_page', contract_id=contract_id))
+            filename = save_uploaded(file, f"{contract.document_id}_add", contract.company_id)
+        addendum = Addendum(
+            contract_id=contract_id,
+            number=number,
+            signed_date=signed_date,
+            comment=comment,
+            file_name=filename,
+        )
+        db.session.add(addendum)
+        record_event(contract.document_id, current_user.id, 'create addendum')
+        db.session.commit()
+        notify('Добавлено соглашение', f'К договору {contract.document_id} добавлено доп. соглашение')
+        return redirect(url_for('docflow.contract_detail_page', contract_id=contract_id))
+    return render_template('contract_addendum.html', contract=contract)
+
+
+@bp.route('/contracts/<int:contract_id>/terminate/new', methods=['GET', 'POST'])
+@role_required('editor', 'admin')
+def contract_termination_create(contract_id):
+    """Создать запись о расторжении договора."""
+    contract = Contract.query.get(contract_id)
+    if not contract:
+        abort(404)
+    if request.method == 'POST':
+        date = request.form.get('date')
+        reason = request.form.get('reason')
+        file = request.files.get('file')
+        filename = None
+        if file and file.filename:
+            if not allowed_file(file.filename):
+                flash('Недопустимый тип файла', 'danger')
+                return redirect(request.referrer or url_for('docflow.contract_detail_page', contract_id=contract_id))
+            filename = save_uploaded(file, f"{contract.document_id}_term", contract.company_id)
+        term = Termination(
+            contract_id=contract_id,
+            date=date,
+            reason=reason,
+            file_name=filename,
+        )
+        db.session.add(term)
+        record_event(contract.document_id, current_user.id, 'terminate contract')
+        db.session.commit()
+        notify('Расторжение договора', f'Договор {contract.document_id} расторгнут')
+        return redirect(url_for('docflow.contract_detail_page', contract_id=contract_id))
+    return render_template('contract_termination.html', contract=contract)
 
 
 @bp.route('/contracts/<int:contract_id>/delete', methods=['POST'])

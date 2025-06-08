@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Расторжение договора {{ contract.document_id }}</h1>
+<form method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label">Дата расторжения
+      <input class="form-control" name="date" placeholder="дд.мм.гггг">
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Причина
+      <textarea class="form-control" name="reason"></textarea>
+    </label>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Файл
+      <input class="form-control" type="file" name="file" accept=".pdf">
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Создать</button>
+  <button class="btn btn-secondary ms-2" type="button" onclick="history.back()">Отмена</button>
+</form>
+{% endblock %}
