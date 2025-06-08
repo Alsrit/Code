@@ -63,16 +63,6 @@ ROLE_LABELS = {
     'accountant': 'Бухгалтер',
 }
 
-# Порядок ролей в маршруте согласования
-ORDERED_ROLES = [
-    'technical1',
-    'technical2',
-    'technical3',
-    'juridical',
-    'economic',
-    'director',
-    'accountant',
-]
 
 # Справочник отделов для сотрудников
 DEPARTMENTS = [
@@ -157,7 +147,7 @@ def remove_file(filename: str) -> None:
 def parse_steps(raw: str) -> list[tuple[str | None, str]]:
     """Разобрать строку маршрута на пары (роль, описание)."""
     result = []
-    for part in raw.split(','):
+    for part in raw.replace('\n', ',').split(','):
         part = part.strip()
         if not part:
             continue
@@ -308,6 +298,7 @@ def add_comment(doc_id):
     if doc is None:
         abort(404)
     content = request.form.get('content')
+    action = request.form.get('action')
     if not content:
         return 'Текст обязателен', 400
     comment = Comment(
@@ -318,6 +309,16 @@ def add_comment(doc_id):
     )
     db.session.add(comment)
     record_event(doc_id, current_user.id, 'comment')
+    if action == 'approve' and doc.route:
+        steps = parse_steps(doc.route.steps)
+        if doc.step < len(steps):
+            step_role, _ = steps[doc.step]
+            if step_role and current_user.role in (step_role, 'admin'):
+                doc.step += 1
+                if doc.step >= len(steps):
+                    doc.status = 'approved'
+                record_version(doc)
+                record_event(doc_id, current_user.id, 'next step')
     db.session.commit()
     notify('Комментарий', f'Добавлен комментарий к документу {doc_id}')
     return redirect(url_for('docflow.view_document_page', doc_id=doc_id))
@@ -888,11 +889,8 @@ def routes_page():
         abort(403)
     if request.method == 'POST':
         name = request.form.get('name')
-        selected = request.form.getlist('steps')
+        steps = request.form.get('steps', '')
         if name and not ApprovalRoute.query.filter_by(name=name).first():
-            steps = ', '.join(
-                f"{role}:{ROLE_LABELS[role]}" for role in ORDERED_ROLES if role in selected
-            )
             route = ApprovalRoute(name=name, steps=steps)
             db.session.add(route)
             db.session.commit()

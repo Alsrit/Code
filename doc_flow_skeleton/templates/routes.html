@@ -7,24 +7,9 @@
     <div class="col"><input class="form-control" name="name" placeholder="Название"></div>
   </div>
   <div class="mt-2">Выберите шаги согласования</div>
-  <div class="row g-2 mb-2">
-    {% for role, label in [
-      ('technical1','Технический 1'),
-      ('technical2','Технический 2'),
-      ('technical3','Технический 3'),
-      ('juridical','Юридический отдел'),
-      ('economic','Экономический отдел'),
-      ('director','Директор'),
-      ('accountant','Бухгалтер')
-    ] %}
-    <div class="col-auto form-check form-check-inline">
-      <input class="form-check-input" type="checkbox" name="steps" value="{{ role }}" id="step_{{ role }}">
-      <label class="form-check-label" for="step_{{ role }}">{{ label }}</label>
-    </div>
-    {% endfor %}
-  </div>
+  <div class="mt-2">Шаги (формат: <code>роль:Название</code>, один на строку)</div>
+  <textarea class="form-control mb-2" name="steps" rows="4" placeholder="technical1:Технический 1&#10;juridical:Юридический отдел"></textarea>
   <div class="col-auto"><button class="btn btn-primary" type="submit">Добавить</button></div>
-  <div class="form-text">Порядок следования фиксирован: технический, юридический, экономический, директор, бухгалтер.</div>
 </form>
 <table class="table table-bordered table-striped table-hover bg-white">
   <thead><tr><th>ID</th><th>Название</th><th>Шаги</th><th></th></tr></thead>
