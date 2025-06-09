@@ -16,7 +16,6 @@
 <table class="table table-bordered table-striped table-hover bg-white">
   <thead>
     <tr>
-      <th>ID</th>
       <th>Компания</th>
       <th>Контрагент</th>
       <th>Номер</th>
@@ -28,10 +27,9 @@
   <tbody>
     {% for c, d, org in contracts %}
     <tr>
-      <td><a href="{{ url_for('docflow.contract_detail_page', contract_id=c.id) }}">{{ d.id }}</a></td>
       <td>{{ org.name if org else '' }}</td>
       <td>{{ c.counterparty }}</td>
-      <td>{{ c.number }}</td>
+      <td><a href="{{ url_for('docflow.contract_detail_page', contract_id=c.id) }}">{{ c.number }}</a></td>
       <td>{% if d.file_name %}<a href="{{ url_for('docflow.download_file', filename=d.file_name) }}">файл</a>{% endif %}</td>
       <td><span class="badge status-badge-{{ d.status }}">{{ d.status|status_label }}</span></td>
       <td>

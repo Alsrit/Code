@@ -1081,7 +1081,7 @@ def contracts_page():
     )
     if search:
         pattern = f"%{search}%"
-        query = query.filter(or_(Contract.number.like(pattern), Contract.counterparty.like(pattern), Document.id.like(pattern)))
+        query = query.filter(or_(Contract.number.like(pattern), Contract.counterparty.like(pattern)))
     contracts = query.all()
     return render_template(
         'contracts.html',
@@ -1105,7 +1105,7 @@ def contracts_archive_page():
     )
     if search:
         pattern = f"%{search}%"
-        query = query.filter(or_(Contract.number.like(pattern), Contract.counterparty.like(pattern), Document.id.like(pattern)))
+        query = query.filter(or_(Contract.number.like(pattern), Contract.counterparty.like(pattern)))
     contracts = query.all()
     return render_template(
         'contracts.html',
