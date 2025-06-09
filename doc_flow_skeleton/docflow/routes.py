@@ -892,13 +892,20 @@ def routes_page():
         abort(403)
     if request.method == 'POST':
         name = request.form.get('name')
-        steps = request.form.get('steps', '')
+        roles = request.form.getlist('role[]')
+        labels = request.form.getlist('label[]')
+        pairs = []
+        for r, l in zip(roles, labels):
+            l = l.strip()
+            if l:
+                pairs.append(f"{r}:{l}")
+        steps = "\n".join(pairs)
         if name and not ApprovalRoute.query.filter_by(name=name).first():
             route = ApprovalRoute(name=name, steps=steps)
             db.session.add(route)
             db.session.commit()
     routes = ApprovalRoute.query.all()
-    return render_template('routes.html', routes=routes, categories=CATEGORIES)
+    return render_template('routes.html', routes=routes, categories=CATEGORIES, roles=ROLE_LABELS)
 
 
 @bp.route('/routes/delete/<int:route_id>', methods=['POST'])

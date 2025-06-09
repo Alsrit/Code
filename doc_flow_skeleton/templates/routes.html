@@ -6,11 +6,41 @@
   <div class="row g-2">
     <div class="col"><input class="form-control" name="name" placeholder="Название"></div>
   </div>
-  <div class="mt-2">Выберите шаги согласования</div>
-  <div class="mt-2">Шаги (формат: <code>роль:Название</code>, один на строку)</div>
-  <textarea class="form-control mb-2" name="steps" rows="4" placeholder="technical1:Технический 1&#10;juridical:Юридический отдел"></textarea>
-  <div class="col-auto"><button class="btn btn-primary" type="submit">Добавить</button></div>
+  <div id="steps" class="mt-3"></div>
+  <button type="button" class="btn btn-secondary mt-2" onclick="addStep()">Добавить шаг</button>
+  <div class="col-auto mt-2"><button class="btn btn-primary" type="submit">Создать</button></div>
 </form>
+<script>
+const ROLES = {{ roles|tojson|safe }};
+function addStep(role='', label='') {
+  const div = document.createElement('div');
+  div.className = 'row g-2 mt-2 step-row';
+  const sel = document.createElement('select');
+  sel.name = 'role[]';
+  sel.className = 'form-select';
+  for (const r in ROLES) {
+    const opt = document.createElement('option');
+    opt.value = r;
+    opt.textContent = ROLES[r];
+    if (r === role) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  const inp = document.createElement('input');
+  inp.name = 'label[]';
+  inp.className = 'form-control';
+  inp.value = label;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn btn-danger';
+  btn.textContent = '×';
+  btn.onclick = () => div.remove();
+  div.append(sel);
+  div.append(inp);
+  div.append(btn);
+  document.getElementById('steps').appendChild(div);
+}
+document.addEventListener('DOMContentLoaded', () => addStep());
+</script>
 <table class="table table-bordered table-striped table-hover bg-white">
   <thead><tr><th>ID</th><th>Название</th><th>Шаги</th><th></th></tr></thead>
   <tbody>
