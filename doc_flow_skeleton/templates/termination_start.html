@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Расторжение договора</h1>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label">Договор
+      <select class="form-select" name="contract">
+        {% for c in contracts %}
+        <option value="{{ c.id }}">{{ c.document_id }} - {{ c.counterparty }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Продолжить</button>
+  <button class="btn btn-secondary ms-2" type="button" onclick="history.back()">Отмена</button>
+</form>
+{% endblock %}

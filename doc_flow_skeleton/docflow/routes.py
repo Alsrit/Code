@@ -240,10 +240,12 @@ def index():
         page=page, per_page=per_page, error_out=False
     )
     docs = pagination.items
+    doc_ids = [d.id for d in Document.query.order_by(Document.id.desc()).limit(20)]
     user = current_user if current_user.is_authenticated else None
     return render_template(
         'index.html',
         docs=docs,
+        doc_ids=doc_ids,
         pagination=pagination,
         user=user,
         category=category,
@@ -1319,6 +1321,30 @@ def contract_edit_page(contract_id):
         categories=CATEGORIES,
         user=current_user,
     )
+
+
+@bp.route('/addendum', methods=['GET', 'POST'])
+@login_required
+def addendum_start_page():
+    """Выбрать договор для доп. соглашения."""
+    if request.method == 'POST':
+        cid = request.form.get('contract')
+        if cid:
+            return redirect(url_for('docflow.contract_addendum_create', contract_id=cid))
+    contracts = Contract.query.order_by(Contract.id.desc()).all()
+    return render_template('addendum_start.html', contracts=contracts)
+
+
+@bp.route('/termination', methods=['GET', 'POST'])
+@login_required
+def termination_start_page():
+    """Выбрать договор для расторжения."""
+    if request.method == 'POST':
+        cid = request.form.get('contract')
+        if cid:
+            return redirect(url_for('docflow.contract_termination_create', contract_id=cid))
+    contracts = Contract.query.order_by(Contract.id.desc()).all()
+    return render_template('termination_start.html', contracts=contracts)
 
 
 @bp.route('/contracts/<int:contract_id>/addendum/new', methods=['GET', 'POST'])
